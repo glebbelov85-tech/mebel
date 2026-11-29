@@ -5,7 +5,7 @@
    Формат правок P (pravki.json из пакета и расшифрованный m.bin - одинаковые):
      master, kontakty  - поля "О мастере" и контакты; пустые строки ничего не затирают;
      logo              - знак мастера (путь foto/... или "@id" зашифрованного файла);
-     novye_raboty      - [{ id, nazvanie, komnata, rasskaz, foto: [{src}], video: [{fajl, oblozhka}] }] - в начало списка;
+     novye_raboty      - [{ id, nazvanie, komnata, rasskaz, foto: [{src}], video: [{fajl, oblozhka} или {ssylka}] }] - в начало списка;
      k_rabotam         - [{ rabota, nazvanie?, rasskaz?, foto: [...], video: [...] }] - правка готовой работы и новые фото к ней;
                          у обеих ещё поля описания material, cvet, razmery, god (строки; пустая в k_rabotam - стереть);
      skryt             - [id работы, ...] - убрать работы с витрины (вместе с их видео);
@@ -20,13 +20,14 @@
      k_rabotam[].komnata, novye_raboty[].komnata - перенос работы в другую комнату;
      udalit_raboty     - [id, ...] - удалённые работы (в Мастерской их больше нет, вернуть может только Александр);
      udalit_foto       - { id работы: [src, ...] } - удалённые фото (src как в данных: "@id" или путь);
+     udalit_video      - { id работы: [fajl или ssylka, ...] } - видео, убранные мастером с витрины;
      tochki            - { id работы: { src фото: [{ x, y, nazvanie, tekst }] } } - точки-детали на фото (x, y в %);
                          пустой список - убрать точки. Точки 1-го фото живут и в w.tochki (так их читает витрина);
      shrift            - { titul, kartochki } - шрифты титульной страницы и карточек работ (список - vitrina/dizajn2/shrifty.js).
    С 2026-11-24 (быстрый расчёт):
      kalk              - цены быстрого расчёта для клиента (Мастерская, "Цены"; формат и формулы - vitrina/kalk/kalk-ceny.js).
    С 2026-11-27 (отзывы):
-     otzyvy            - [{ id, imya, tekst, data, otkuda, otvet, foto: [{src}], video: [{fajl, oblozhka}] }] - весь список отзывов
+     otzyvy            - [{ id, imya, tekst, data, otkuda, otvet, foto: [{src}], video: [{fajl, oblozhka} или {ssylka}] }] - весь список отзывов
                          мастера (Мастерская, "Отзывы"): новые, правленые, с ответом; удалённого в списке просто нет.
                          Контакт человека в данные не попадает никогда - он остаётся у мастера в WhatsApp.
    С 2026-11-27 (дом на фото):
@@ -68,11 +69,15 @@
       if (changed) V.komnaty.forEach(function (k) { delete k.col; delete k.row; delete k.span; });
     }
     var rooms = {}; V.komnaty.forEach(function (k) { rooms[k.id] = k; });
-    var vids = {}; V.video.forEach(function (v) { if (v.fajl) vids[v.fajl] = 1; });
+    // видео работы: файл со знаком {fajl, oblozhka, w, h} или ссылка на ролик в ВК, YouTube, Rutube {ssylka} (с 2026-11-29 - основной путь)
+    var vids = {}; V.video.forEach(function (v) { var k = v.fajl || v.ssylka; if (k) vids[k] = 1; });
     function addVideo(list, w) {
       (list || []).forEach(function (v) {
-        if (!v || !v.fajl || vids[v.fajl]) return; vids[v.fajl] = 1;
-        V.video.unshift({ nazvanie: w.nazvanie || "Видео", fajl: v.fajl, oblozhka: v.oblozhka || "", rabota: w.id });
+        var k = v && (typeof v.fajl === "string" && v.fajl ? v.fajl : typeof v.ssylka === "string" ? v.ssylka.trim() : "");
+        if (!k || vids[k]) return; vids[k] = 1;
+        var o = { nazvanie: w.nazvanie || "Видео", oblozhka: v.oblozhka || "", rabota: w.id };
+        if (v.fajl) { o.fajl = v.fajl; if (v.w && v.h) { o.w = v.w; o.h = v.h; } } else o.ssylka = k;
+        V.video.unshift(o);
       });
     }
     // новые работы: в начало списка, порядок как у мастера (первая в списке - первая на витрине)
@@ -114,6 +119,9 @@
       V.video = V.video.filter(function (v) { return !gone[v.rabota]; });
       cnt.udaleno = n1 - V.raboty.length;
     }
+    // убранные мастером видео работ (исходных или опубликованных раньше): { id работы: ["@id" файла или ссылка] }
+    var UV = P.udalit_video && typeof P.udalit_video === "object" ? P.udalit_video : null;
+    if (UV) V.video = V.video.filter(function (v) { var d = UV[v.rabota]; return !(d && d.length && d.indexOf(v.fajl || v.ssylka) >= 0); });
     var UF = P.udalit_foto && typeof P.udalit_foto === "object" ? P.udalit_foto : null;
     if (UF) V.raboty.forEach(function (w) {
       var d = UF[w.id]; if (!d || !d.length || !w.foto) return;
@@ -145,7 +153,7 @@
       var oz = P.otzyvy.filter(function (o) { return o && str(o.tekst); }).map(function (o) {
         return { id: str(o.id), imya: str(o.imya), tekst: str(o.tekst), data: str(o.data), otkuda: str(o.otkuda), otvet: str(o.otvet), rabota: str(o.rabota),
           foto: (o.foto || []).filter(function (f) { return f && str(f.src); }).map(function (f) { return { src: f.src }; }),
-          video: (o.video || []).filter(function (v) { return v && str(v.fajl); }).map(function (v) { return { fajl: v.fajl, oblozhka: str(v.oblozhka) }; }) };
+          video: (o.video || []).filter(function (v) { return v && (str(v.fajl) || str(v.ssylka)); }).map(function (v) { return str(v.fajl) ? { fajl: v.fajl, oblozhka: str(v.oblozhka) } : { ssylka: str(v.ssylka) }; }) };
       });
       V.otzyvy = oz; // весь список: мастер правит и удаляет в Мастерской
     }

@@ -38,7 +38,8 @@
   S.znak = Object.assign({}, ZN0, S.znakEd || !ZPUB ? S.znak || {} : ZPUB);
   if (!/^(uzor|[vcn][lcp])$/.test(S.znak.pos)) S.znak.pos = "np";
   S.novye = S.novye || []; S.k = S.k || []; // k - добавки к готовым работам: [{ rabota, media: [...] }]
-  // у работ ещё: komnata (перенос), udalit: [ссылки фото], udalitW (удалить работу), tochki: { ссылка или "m:<id>": [точки] }
+  // у работ ещё: komnata (перенос), udalit: [ссылки фото], udalitV: [видео: "@id" файла или ссылка], udalitW (удалить работу), tochki: { ссылка или "m:<id>": [точки] }
+  // в media: фото и видео-файлы со знаком, а также видео ссылкой { tip: "ssylka", ssylka, site } (ВК, YouTube, Rutube)
   // комнаты: novye [{ id, nazvanie, hint, posle }], udalit [{ id, kuda, nazvanie }], vernut [id]; шрифты: shrift { titul, kartochki }
   S.komn = S.komn || {}; S.komn.novye = S.komn.novye || []; S.komn.udalit = S.komn.udalit || []; S.komn.vernut = S.komn.vernut || [];
   // порядок комнат в доме: poryadok [id сверху вниз]; титульные фото комнат: titul { id комнаты: ссылка фото "@id" или "" - первое фото }
@@ -162,9 +163,11 @@
     return "";
   }
   function videoOk() { var c = document.createElement("canvas"); return !!(c.captureStream && recMime()); }
-  // Размер сайта (2026-11-29, вопрос Александра): видео со знаком всегда до 1280 px по длинной стороне и ~2,3 Мбит/с -
-  // минута ролика около 17 МБ. Длина: работа - до 2 минут, отзыв - до 1 минуты (VID_SEK). Больше 40 МБ файл не публикуется.
-  var VID_SEK = { rabota: 120, otzyv: 60 };
+  // Размер сайта (2026-11-29, решение Александра): видео на сайт файлом - только короткие ролики до 20 секунд (VID_SEK),
+  // со знаком до 1280 px и ~2,3 Мбит/с - это 5-6 МБ. Всё длиннее мастер выкладывает в ВК, YouTube или Rutube и добавляет
+  // ссылкой (vidLink ниже) - на сайте ролик открывается во встроенном плеере, место на GitHub не тратится.
+  // Больше VID_MAX файл не публикуется (старый черновик с длинным роликом - подсказка про ссылку).
+  var VID_SEK = { rabota: 20, otzyv: 20 }, VID_MAX = 12;
   function addVideo(file, list, card, kind) {
     var maxS = VID_SEK[kind] || VID_SEK.rabota;
     if (!videoOk()) { toast("Этот браузер не умеет записывать видео со знаком. Откройте Мастерскую в Chrome или Safari 15+", 5000); return Promise.resolve(); }
@@ -185,7 +188,7 @@
       v.onloadedmetadata = function () {
         var dur = v.duration;
         if (!isFinite(dur) || dur <= 0) dur = 0;
-        if (dur > maxS + 0.5) { fin(new Error("Ролик " + Math.round(dur) + " с - для " + (kind === "otzyv" ? "отзыва" : "работы") + " нужно не длиннее " + (maxS >= 120 ? maxS / 60 + " минут" : maxS / 60 + " минуты") + ". Обрежьте его в галерее телефона")); done(); return; }
+        if (dur > maxS + 0.5) { fin(new Error("Ролик " + Math.round(dur) + " с - файлом можно до " + maxS + " с. Выложите его в ВК, YouTube или Rutube и добавьте ссылкой")); done(); toast("Длинное видео: выложите его в ВК, YouTube или Rutube и нажмите «Ссылка на видео»", 6000); return; }
         Promise.all([logoImg(), fontsReady()]).then(function (a) {
           var s = fit(v.videoWidth, v.videoHeight, 1280), c = document.createElement("canvas"); c.width = s.w; c.height = s.h;
           var x = c.getContext("2d"), logo = a[0], mime = recMime();
@@ -226,6 +229,49 @@
     });
   }
   $("busyX").onclick = function () { if (REC) REC.stop(); };
+
+  // ---------- видео ссылкой (2026-11-29) ----------
+  // Ссылка на ролик в ВК, YouTube, Rutube или Одноклассниках. Разбор - как embedOf в vitrina/puteshestvie/puteshestvie.js
+  // (держать одинаковым). Ссылку можно вставить вместе с текстом из «Поделиться» - адрес найдётся сам.
+  function vidLink(t) {
+    var m = /https?:\/\/[^\s<>"']+/.exec(String(t || "")); if (!m) return null;
+    var u = m[0].replace(/[).,;!?»]+$/, "");
+    if ((m = /(?:youtube\.com\/(?:shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u))) return { url: u, site: "YouTube", thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" };
+    if (/rutube\.ru\/(?:video|shorts|play\/embed)\/[\w]{10,}/.test(u)) return { url: u, site: "Rutube" };
+    if (/(?:vk\.com|vk\.ru|vkvideo\.ru)\/.*?(?:video|clip)-?\d+_\d+/.test(u) || /video_ext\.php\?/.test(u)) return { url: u, site: "ВК" };
+    if (/ok\.ru\/(?:video|videoembed|live)\/\d+/.test(u)) return { url: u, site: "Одноклассники" };
+    return null;
+  }
+  var LNK_TIP = "В приложении ВК, YouTube или Rutube откройте ролик - «Поделиться» - «Копировать ссылку» - и вставьте сюда.";
+  function lnkHTML() {
+    return '<div class="f lnk" hidden><label>Ссылка на видео</label><div class="lnk-r"><input type="url" inputmode="url" autocomplete="off" data-lnk placeholder="https://vk.com/video..."><button type="button" class="btn sm" data-lnkok>Добавить</button></div><small data-lnkst>' + LNK_TIP + "</small></div>";
+  }
+  // кнопка «Ссылка на видео» в карточке: поле, проверка на ходу, ссылка - в список медиа {tip: "ssylka", ssylka, site}
+  function bindLnk(card, list, redraw) {
+    var on = card.querySelector("[data-lnkon]"), box = card.querySelector(".lnk"); if (!on || !box) return;
+    var inp = box.querySelector("[data-lnk]"), st = box.querySelector("[data-lnkst]"), ok = box.querySelector("[data-lnkok]");
+    function chk() {
+      var v = inp.value.trim(), l = v ? vidLink(v) : null;
+      st.className = v ? (l ? "ok" : "bad") : "";
+      st.textContent = !v ? LNK_TIP : l ? "Видео " + l.site + " - нажмите «Добавить»" : "Это не ссылка на ролик в ВК, YouTube или Rutube. Скопируйте ссылку через «Поделиться»";
+      return l;
+    }
+    on.onclick = function () { box.hidden = false; on.hidden = true; inp.focus(); };
+    inp.oninput = chk;
+    inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); ok.click(); } };
+    ok.onclick = function () {
+      var l = chk();
+      if (!l) { toast(inp.value.trim() ? "Ссылка не распознана" : "Сначала вставьте ссылку"); inp.focus(); return; }
+      if (list.some(function (m) { return m.tip === "ssylka" && m.ssylka === l.url; })) { toast("Эта ссылка уже добавлена"); return; }
+      list.push({ id: uid(), tip: "ssylka", st: "ok", ssylka: l.url, site: l.site });
+      save(); inp.value = ""; chk(); box.hidden = true; on.hidden = false; redraw();
+      toast("Видео " + l.site + " добавлено - на сайте после публикации", 3500);
+    };
+  }
+  function isFile(m) { return m.tip !== "ssylka"; }
+  function lnkTile(site, thumb, label) {
+    return (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + '<span class="lk-pl" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="tip">' + esc(label || "Видео · " + site) + "</span>";
+  }
 
   // ---------- общие значения: черновик поверх данных витрины ----------
   function val(sec, k) { var s = S[sec] || {}, b = sec === "master" ? M0 : K0; return s[k] != null ? s[k] : (b[k] || ""); }
@@ -373,7 +419,8 @@
         '<div class="mh">Фото на витрине</div><p class="mhs">Нажмите «Точки», чтобы отметить на фото детали с подписями. Корзина - удалить фото с витрины.</p><div class="media cur"></div>' +
         '<label class="chk"><input type="checkbox" data-skryt' + (w.skryt ? " checked" : "") + "> Скрыть эту работу с витрины (потом можно вернуть)</label>";
     }
-    h += (isNew ? "" : '<div class="mh">Новые фото и видео</div>') + '<div class="media"></div><div class="btns"><span class="btn sm file">Добавить фото и видео<input type="file" accept="image/*,video/*" multiple data-add></span>' +
+    if (!isNew) h += '<div class="vcur"></div>';
+    h += (isNew ? "" : '<div class="mh">Новые фото и видео</div>') + '<div class="media"></div>' + lnkHTML() + '<div class="btns"><span class="btn sm file">Добавить фото<input type="file" accept="image/*,video/*" multiple data-add></span><button type="button" class="btn sm" data-lnkon>Ссылка на видео</button>' +
       '<button type="button" class="btn l sm" data-rm>' + (isNew ? "Убрать работу" : "Отменить правки") + "</button>" +
       (isNew ? "" : '<button type="button" class="btn l sm" data-delw>Удалить работу</button>') + "</div></div>";
     return h;
@@ -402,7 +449,7 @@
       var el = box.querySelector('[data-j="' + j + '"]'), r = refOf(f.src);
       var x = el.querySelector(".x"), pt = el.querySelector("[data-pt]"), bk = el.querySelector("[data-back]");
       if (x) x.onclick = function () {
-        var left = F.filter(function (g) { return (w.udalit || []).indexOf(refOf(g.src)) < 0; }).length + (w.media || []).filter(function (m) { return m.tip !== "video" && m.st === "ok"; }).length;
+        var left = F.filter(function (g) { return (w.udalit || []).indexOf(refOf(g.src)) < 0; }).length + (w.media || []).filter(function (m) { return m.tip !== "video" && isFile(m) && m.st === "ok"; }).length;
         if (left <= 1) { toast("Это последнее фото работы. Сначала добавьте новое - или скройте работу целиком", 4200); return; }
         if (!confirm("Удалить это фото с витрины? После публикации его не будет на сайте.")) return;
         w.udalit = w.udalit || []; if (w.udalit.indexOf(r) < 0) w.udalit.push(r);
@@ -412,10 +459,27 @@
       if (pt) pt.onclick = function () { editPoints(f.src, ptsOf(w, r, f), function (list) { setPts(w, r, list, f); drawCur(card, w); }); };
     });
   }
+  // видео, которые уже есть у работы на витрине (файлы и ссылки): убрать с витрины / вернуть (w.udalitV - ключи fajl "@id" или ссылка)
+  function vKey(v) { return v.fajl ? refOf(v.fajl) : String(v.ssylka || "").trim(); }
+  function drawCurV(card, w) {
+    var box = card && card.querySelector(".vcur"); if (!box) return;
+    var V = (D.video || []).filter(function (v) { return v && v.rabota === w.rabota && (v.fajl || v.ssylka); }), del = w.udalitV || [];
+    if (!V.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="mh">Видео на витрине</div><div class="media cur">' + V.map(function (v, j) {
+      var k = vKey(v), d = del.indexOf(k) >= 0, l = v.fajl ? null : vidLink(v.ssylka) || { site: "" };
+      return '<div class="m' + (v.fajl ? "" : " lk") + (d ? " del" : "") + '" data-vj="' + j + '">' + (v.fajl ? (v.oblozhka ? '<img src="' + esc(v.oblozhka) + '" alt="">' : "") + '<span class="tip">Видео</span>' : lnkTile(l.site, l.thumb)) +
+        (d ? '<span class="st">Уберётся после публикации</span><button type="button" class="pt" data-vback>Вернуть</button>' : '<button type="button" class="x" aria-label="Убрать видео">' + IC_DEL + "</button>") + "</div>";
+    }).join("") + "</div>";
+    V.forEach(function (v, j) {
+      var el = box.querySelector('[data-vj="' + j + '"]'), k = vKey(v), x = el.querySelector(".x"), bk = el.querySelector("[data-vback]");
+      if (x) x.onclick = function () { if (!confirm("Убрать это видео с витрины? После публикации его не будет на сайте.")) return; w.udalitV = w.udalitV || []; if (w.udalitV.indexOf(k) < 0) w.udalitV.push(k); save(); drawCurV(card, w); };
+      if (bk) bk.onclick = function () { w.udalitV = (w.udalitV || []).filter(function (y) { return y !== k; }); if (!w.udalitV.length) delete w.udalitV; save(); drawCurV(card, w); };
+    });
+  }
   function vLenta() {
     var opts = (D.raboty || []).map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.nazvanie) + "</option>"; }).join("");
     var SL = window.KR_SLOJ || {}, hid = (SL.skryt || []).filter(function (id) { return !workById(id); });
-    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото и видео с телефона - водяной знак впечатается сам. Фото уменьшаются до 1600 px, видео - до 1280 px на телефоне и 1920 px на компьютере.</p>' +
+    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото с телефона - водяной знак впечатается сам. Видео выкладывайте в ВК, YouTube или Rutube и добавляйте кнопкой «Ссылка на видео»: на сайте оно откроется прямо в карточке работы. Файлом можно добавить только короткий ролик до 20 секунд.</p>' +
       (videoOk() ? "" : '<p class="note">Этот браузер не умеет записывать видео со знаком - фото добавляются как обычно. Для видео откройте Мастерскую в <b>Chrome</b> или <b>Safari 15+</b>.</p>') +
       '<div class="eyebrow">Новые работы</div><div id="nw">' + S.novye.map(function (w, i) { return workCard(w, true, i); }).join("") + "</div>" +
       '<div class="btns"><button type="button" class="btn" id="addW">Новая работа</button></div>' +
@@ -440,7 +504,8 @@
     w.media = w.media || []; card._w = w;
     var nd = card.querySelector("[data-nodel]");
     if (nd) { nd.onclick = function () { delete w.udalitW; save(); vLenta(); }; return; }
-    drawMedia(card, w.media); if (!isNew) drawCur(card, w);
+    drawMedia(card, w.media); if (!isNew) { drawCur(card, w); drawCurV(card, w); }
+    bindLnk(card, w.media, function () { drawMedia(card, w.media); });
     var dw = card.querySelector("[data-delw]");
     if (dw) dw.onclick = function () {
       var b = workById(w.rabota) || {};
@@ -472,6 +537,7 @@
     var box = card && card.querySelector(".media:not(.cur)"); if (!box) return;
     var w = card._w || {};
     box.innerHTML = list.map(function (m, j) {
+      if (m.tip === "ssylka") { var l = vidLink(m.ssylka) || {}; return '<div class="m lk" data-j="' + j + '">' + lnkTile(m.site || l.site || "", l.thumb) + '<button type="button" class="x" aria-label="Убрать">' + IC_X + '</button><span class="st">' + esc(m.ssylka.replace(/^https?:\/\/(www\.|m\.)?/, "").slice(0, 40)) + "</span></div>"; }
       var st = m.st === "work" ? (m.tip === "video" ? "Видео: впечатываю знак..." : "Фото: впечатываю знак...") : m.st === "err" ? esc(m.err || "Ошибка") : m.tip === "video" ? (m.dur || 0) + " с, " + Math.round((m.size || 0) / 1048576 * 10) / 10 + " МБ" : "";
       return '<div class="m' + (m.st === "err" ? " err" : "") + '" data-j="' + j + '"><span class="tip">' + (m.tip === "video" ? "Видео" : "Фото") + "</span>" +
         (m.st === "work" ? "" : '<button type="button" class="x" aria-label="Убрать">' + IC_X + "</button>") + (st ? '<span class="st">' + st + "</span>" : "") +
@@ -479,7 +545,7 @@
     }).join("");
     list.forEach(function (m, j) {
       var el = box.querySelector('[data-j="' + j + '"]'); if (!el) return;
-      if (m.st === "ok") blobUrl(m.tip === "video" ? "k:" + m.id : "m:" + m.id).then(function (u) { if (u && el.isConnected) el.insertAdjacentHTML("afterbegin", '<img src="' + u + '" alt="">'); });
+      if (m.st === "ok" && isFile(m)) blobUrl(m.tip === "video" ? "k:" + m.id : "m:" + m.id).then(function (u) { if (u && el.isConnected) el.insertAdjacentHTML("afterbegin", '<img src="' + u + '" alt="">'); });
       var x = el.querySelector(".x"); if (x) x.onclick = function () { del("m:" + m.id); del("o:" + m.id); del("k:" + m.id); list.splice(j, 1); if (w.tochki) { delete w.tochki["m:" + m.id]; if (!Object.keys(w.tochki).length) delete w.tochki; } save(); drawMedia(card, list); };
       var pt = el.querySelector("[data-pt]");
       if (pt) pt.onclick = function () { blobUrl("m:" + m.id).then(function (u) { if (!u) { toast("Фото не найдено в черновике"); return; } editPoints(u, ptsOf(w, "m:" + m.id), function (pl) { setPts(w, "m:" + m.id, pl, null); drawMedia(card, list); }); }); };
@@ -645,10 +711,10 @@
   function otzPub() { return (D.otzyvy || []).filter(function (o) { return o && o.id; }); }
   function otzList() {
     if (!S.otz) S.otz = otzPub().map(function (o) { return { id: o.id, imya: o.imya || "", tekst: o.tekst || "", data: o.data || "", otkuda: o.otkuda || "", otvet: o.otvet || "", rabota: o.rabota || "",
-      foto: (o.foto || []).map(function (f) { return { src: f.src }; }), video: (o.video || []).map(function (v) { return { fajl: v.fajl, oblozhka: v.oblozhka || "" }; }), media: [] }; });
+      foto: (o.foto || []).map(function (f) { return { src: f.src }; }), video: (o.video || []).map(function (v) { return v.fajl ? { fajl: v.fajl, oblozhka: v.oblozhka || "" } : { ssylka: v.ssylka }; }), media: [] }; });
     return S.otz;
   }
-  function otzSig(L) { return JSON.stringify(L.map(function (o) { return [o.id, o.imya, o.tekst, o.data, o.otkuda, o.otvet, (o.foto || []).map(function (f) { return refOf(f.src); }), (o.video || []).map(function (v) { return refOf(v.fajl); }), (o.media || []).filter(function (m) { return m.st === "ok"; }).length]; })); }
+  function otzSig(L) { return JSON.stringify(L.map(function (o) { return [o.id, o.imya, o.tekst, o.data, o.otkuda, o.otvet, (o.foto || []).map(function (f) { return refOf(f.src); }), (o.video || []).map(function (v) { return v.fajl ? refOf(v.fajl) : v.ssylka; }), (o.media || []).filter(function (m) { return m.st === "ok"; }).length]; })); }
   function otzCh() { return S.otz ? (otzSig(S.otz) !== otzSig(otzPub().map(function (o) { return Object.assign({ media: [] }, o); })) ? 1 : 0) : 0; }
   function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   // разбор сообщения из формы сайта; без меток - весь текст в отзыв
@@ -672,7 +738,7 @@
   function vOtzyvy() {
     var L = otzList();
     var h = '<section role="tabpanel"><h1>Отзывы</h1><p class="lead">Клиент пишет отзыв на сайте - он приходит вам в WhatsApp. Перепечатывать ничего не нужно:</p>' +
-      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото и видео из чата сохраните в галерею и добавьте кнопкой «Добавить фото и видео» в карточке отзыва.</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
+      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото из чата сохраните в галерею и добавьте кнопкой «Добавить фото» в карточке отзыва. Видео от клиента выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео» (файлом - только ролик до 20 секунд).</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
       '<div class="eyebrow">Новый отзыв</div><div class="card"><div class="f"><label for="oPaste">Сообщение из WhatsApp</label><textarea id="oPaste" rows="4" placeholder="Нажмите на сообщение в WhatsApp - «Копировать» - и вставьте сюда"></textarea></div>' +
       '<div class="btns">' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn" id="oClip">Вставить из WhatsApp</button>' : "") + '<button type="button" class="btn' + (navigator.clipboard && navigator.clipboard.readText ? " l" : "") + '" id="oParse">Разобрать и добавить</button><button type="button" class="btn l" id="oNew">Написать вручную</button></div></div>' +
       '<div class="eyebrow">Отзывы на сайте' + (L.length ? " · " + L.length : "") + '</div>' +
@@ -689,8 +755,8 @@
           '<div class="f"><label>Отзыв</label><textarea data-o="tekst" rows="6">' + esc(o.tekst) + "</textarea></div>" +
           ((o.foto || []).length || (o.video || []).length ? '<div class="mh">Фото и видео на сайте</div><div class="media cur">' +
             (o.foto || []).map(function (f, j) { return '<div class="m"><img src="' + esc(f.src) + '" alt=""><button type="button" class="x" data-ofx="' + j + '" aria-label="Убрать фото">' + IC_X + "</button></div>"; }).join("") +
-            (o.video || []).map(function (v, j) { return '<div class="m">' + (v.oblozhka ? '<img src="' + esc(v.oblozhka) + '" alt="">' : "") + '<span class="tip">Видео</span><button type="button" class="x" data-ovx="' + j + '" aria-label="Убрать видео">' + IC_X + "</button></div>"; }).join("") + "</div>" : "") +
-          '<div class="mh">' + ((o.foto || []).length || (o.video || []).length ? "Добавить ещё" : "Фото и видео от клиента") + '</div><div class="media"></div><div class="btns"><span class="btn sm l file">Добавить фото и видео<input type="file" accept="image/*,video/*" multiple data-oadd></span></div>' +
+            (o.video || []).map(function (v, j) { var l = v.fajl ? null : vidLink(v.ssylka) || { site: "" }; return '<div class="m' + (l ? " lk" : "") + '">' + (l ? lnkTile(l.site, l.thumb) : (v.oblozhka ? '<img src="' + esc(v.oblozhka) + '" alt="">' : "") + '<span class="tip">Видео</span>') + '<button type="button" class="x" data-ovx="' + j + '" aria-label="Убрать видео">' + IC_X + "</button></div>"; }).join("") + "</div>" : "") +
+          '<div class="mh">' + ((o.foto || []).length || (o.video || []).length ? "Добавить ещё" : "Фото и видео от клиента") + '</div><div class="media"></div>' + lnkHTML() + '<div class="btns"><span class="btn sm l file">Добавить фото<input type="file" accept="image/*,video/*" multiple data-oadd></span><button type="button" class="btn sm l" data-lnkon>Ссылка на видео</button></div>' +
           '<div class="f" style="margin-top:16px"><label>Ваш ответ</label><textarea data-o="otvet" rows="3" placeholder="Спасибо за отзыв! ...">' + esc(o.otvet) + "</textarea><small>Ответ будет виден под отзывом. Можно не писать.</small></div>" +
           '<div class="btns"><button type="button" class="btn sm" data-oc>Свернуть</button><button type="button" class="btn l sm" data-odel>Удалить отзыв</button></div></div>';
       }).join("") + "</section>";
@@ -712,7 +778,7 @@
     [].forEach.call(document.querySelectorAll("[data-oo]"), function (b) { b.onclick = function () { OTZ_OPEN = b.getAttribute("data-oo"); vOtzyvy(); var c = document.querySelector(".otzc:not(.otzs)"); if (c) c.scrollIntoView({ block: "start" }); }; });
     [].forEach.call(document.querySelectorAll(".otzc:not(.otzs)"), function (card) {
       var o = L[+card.getAttribute("data-oi")]; card._w = o; o.media = o.media || [];
-      drawMedia(card, o.media);
+      drawMedia(card, o.media); bindLnk(card, o.media, function () { drawMedia(card, o.media); });
       [].forEach.call(card.querySelectorAll("[data-o]"), function (e) { e.addEventListener("input", function () { o[e.getAttribute("data-o")] = e.value; save(); }); });
       [].forEach.call(card.querySelectorAll("[data-ofx]"), function (b) { b.onclick = function () { o.foto.splice(+b.getAttribute("data-ofx"), 1); save(); vOtzyvy(); }; });
       [].forEach.call(card.querySelectorAll("[data-ovx]"), function (b) { b.onclick = function () { o.video.splice(+b.getAttribute("data-ovx"), 1); save(); vOtzyvy(); }; });
@@ -1130,9 +1196,10 @@
 
   // ---------- Опубликовать ----------
   function changes() {
-    var nm = 0, nv = 0;
-    S.novye.concat(S.k).forEach(function (w) { (w.media || []).forEach(function (m) { if (m.st !== "ok") return; if (m.tip === "video") nv++; else nm++; }); });
-    return { m: Object.keys(S.master).length, k: Object.keys(S.kontakty).length, logo: !!S.logo, foto: nm, video: nv,
+    var nm = 0, nv = 0, nl = 0;
+    S.novye.concat(S.k).forEach(function (w) { (w.media || []).forEach(function (m) { if (m.st !== "ok") return; if (m.tip === "ssylka") nl++; else if (m.tip === "video") nv++; else nm++; }); });
+    return { m: Object.keys(S.master).length, k: Object.keys(S.kontakty).length, logo: !!S.logo, foto: nm, video: nv, ssylki: nl,
+      udalV: S.k.reduce(function (a, w) { return a + (w.udalitW ? 0 : (w.udalitV || []).length); }, 0),
       raboty: S.novye.filter(function (w) { return (w.media || []).some(function (m) { return m.st === "ok"; }) || w.nazvanie || w.rasskaz || wfHas(w); }).length,
       pravka: S.k.filter(function (w) { return !w.udalitW && (w.nazvanie != null || w.rasskaz != null || w.komnata || WF.some(function (f) { return w[f[0]] != null; })); }).length,
       skryt: S.k.filter(function (w) { return w.skryt && !w.udalitW; }).length, vernut: (S.vernut || []).length, znak: znakChanged(),
@@ -1141,7 +1208,7 @@
       tochki: S.novye.concat(S.k).filter(function (w) { return !w.udalitW && w.tochki && Object.keys(w.tochki).length; }).length,
       udalW: S.k.filter(function (w) { return w.udalitW; }).length,
       fon: fonCh() ? 1 : 0, fonV: fonCh() && S.fon.tip === "video" ? fonVids().length : 0, otz: otzCh(),
-      otzF: S.otz ? S.otz.reduce(function (a, o) { return a + (o.media || []).filter(function (m) { return m.st === "ok"; }).reduce(function (b, m) { return b + (m.tip === "video" ? 2 : 1); }, 0); }, 0) : 0 };
+      otzF: S.otz ? S.otz.reduce(function (a, o) { return a + (o.media || []).filter(function (m) { return m.st === "ok" && isFile(m); }).reduce(function (b, m) { return b + (m.tip === "video" ? 2 : 1); }, 0); }, 0) : 0 };
   }
   // знак изменён, если мастер его трогал и он отличается от опубликованного (или опубликованного ещё нет)
   function znakChanged() {
@@ -1159,6 +1226,8 @@
     if (c.pravka) L.push("Правка готовых работ: " + c.pravka);
     if (c.foto) L.push("Фото со знаком: " + c.foto);
     if (c.video) L.push("Видео со знаком: " + c.video);
+    if (c.ssylki) L.push("Видео ссылкой: " + c.ssylki);
+    if (c.udalV) L.push("Убрать видео: " + c.udalV);
     if (c.skryt) L.push("Скрыть с витрины: " + c.skryt);
     if (c.udalW) L.push("Удалить работы: " + c.udalW);
     if (c.udalF) L.push("Удалить фото: " + c.udalF);
@@ -1301,13 +1370,13 @@
   // Публикация: свежие правки с GitHub + черновик -> новые зашифрованные файлы и m.bin одним коммитом.
   function publish() {
     var B = PB, key, L, files = [], c = changes(), nF = c.foto + c.video * 2 + (c.logo ? 1 : 0) + c.fonV * 2 + c.otzF, iF = 0;
-    var MAX = 40 * 1048576; // одно видео - не больше 40 МБ (GitHub принимает до 100 МБ, но сайт не должен разрастаться)
+    var MAX = VID_MAX * 1048576; // одно видео-файл - не больше VID_MAX МБ: длинные ролики - ссылкой на ВК, YouTube, Rutube
     busy("Публикую", "Проверяю доступ", .02);
     function enc(id) {
       return get(id).then(function (b) {
         if (!b) throw new Error("Файл пропал из черновика - добавьте его заново");
         if (!b.size) return "";
-        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (до 40 МБ). Обрежьте ролик");
+        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (файлом до " + VID_MAX + " МБ, это ролик до 20 секунд). Уберите его, выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео»");
         iF++; busy("Публикую", "Шифрую файлы: " + iF + " из " + nF, .05 + .25 * iF / Math.max(1, nF));
         return b.arrayBuffer();
       }).then(function (ab) {
@@ -1319,6 +1388,7 @@
       var out = { foto: [], video: [], map: {} }; // map: id фото черновика -> "@id" на сайте (для точек)
       return list.filter(function (m) { return m.st === "ok"; }).reduce(function (p, m) {
         return p.then(function () {
+          if (m.tip === "ssylka") { out.video.push({ ssylka: m.ssylka }); return; }
           if (m.tip === "video") return enc("m:" + m.id).then(function (f) { return enc("k:" + m.id).then(function (k) { out.video.push({ fajl: f, oblozhka: k, w: m.w, h: m.h, sek: m.dur }); }); });
           return enc("m:" + m.id).then(function (f) { out.foto.push({ src: f, znak: true }); out.map[m.id] = f; });
         });
@@ -1340,13 +1410,19 @@
         if (!hit) { L.udalit_foto = L.udalit_foto || {}; var a = L.udalit_foto[id] = L.udalit_foto[id] || []; if (a.indexOf(ref) < 0) a.push(ref); }
         if (L.tochki && L.tochki[id]) delete L.tochki[id][ref];
       }
+      // видео работы: своё (в правках) - убрать из записи, исходное - в udalit_video
+      function delVideo(id, k) {
+        var t = findT(id), hit = false;
+        if (t && t.video) { var n = t.video.length; t.video = t.video.filter(function (v) { return (v.fajl || v.ssylka) !== k; }); hit = t.video.length < n; }
+        if (!hit) { L.udalit_video = L.udalit_video || {}; var a = L.udalit_video[id] = L.udalit_video[id] || []; if (a.indexOf(k) < 0) a.push(k); }
+      }
       function setTochki(id, ref, list) { if (!ref) return; L.tochki = L.tochki || {}; (L.tochki[id] = L.tochki[id] || {})[ref] = list; }
       function delWork(id) {
         var own = L.novye_raboty.some(function (x) { return x.id === id; });
         L.novye_raboty = L.novye_raboty.filter(function (x) { return x.id !== id; });
         L.k_rabotam = L.k_rabotam.filter(function (x) { return x.rabota !== id; });
         L.skryt = L.skryt.filter(function (x) { return x !== id; }); delete L.imena[id];
-        if (L.udalit_foto) delete L.udalit_foto[id]; if (L.tochki) delete L.tochki[id];
+        if (L.udalit_foto) delete L.udalit_foto[id]; if (L.udalit_video) delete L.udalit_video[id]; if (L.tochki) delete L.tochki[id];
         if (L.fon && L.fon.tip === "foto" && L.fon.rabota === id) delete L.fon; // фон был фото этой работы - вернётся подборка
         if (!own) { L.udalit_raboty = L.udalit_raboty || []; if (L.udalit_raboty.indexOf(id) < 0) L.udalit_raboty.push(id); }
       }
@@ -1395,6 +1471,7 @@
           if (w.skryt) hide(w.rabota, w.nazvanie && w.nazvanie.trim());
           if (w.komnata && !(w.rabota in moves)) target(w.rabota).komnata = w.komnata;
           (w.udalit || []).forEach(function (ref) { delFoto(w.rabota, ref); });
+          (w.udalitV || []).forEach(function (k) { delVideo(w.rabota, k); });
           Object.keys(w.tochki || {}).forEach(function (key) {
             var ref = key.indexOf("m:") === 0 ? md.map[key.slice(2)] : key;
             if (ref && (w.udalit || []).indexOf(ref) < 0) setTochki(w.rabota, ref, w.tochki[key]);
@@ -1413,7 +1490,7 @@
           chain = chain.then(function () { return media(o.media || []); }).then(function (md) {
             oz.push({ id: o.id, imya: (o.imya || "").trim(), tekst: (o.tekst || "").trim(), data: o.data || "", otkuda: (o.otkuda || "").trim(), otvet: (o.otvet || "").trim(), rabota: o.rabota || "",
               foto: (o.foto || []).map(function (f) { return { src: refOf(f.src) }; }).concat(md.foto.map(function (f) { return { src: f.src }; })),
-              video: (o.video || []).map(function (v) { return { fajl: refOf(v.fajl), oblozhka: v.oblozhka ? refOf(v.oblozhka) : "" }; }).concat(md.video.map(function (v) { return { fajl: v.fajl, oblozhka: v.oblozhka }; })) });
+              video: (o.video || []).map(function (v) { return v.fajl ? { fajl: refOf(v.fajl), oblozhka: v.oblozhka ? refOf(v.oblozhka) : "" } : { ssylka: v.ssylka }; }).concat(md.video.map(function (v) { return v.ssylka ? { ssylka: v.ssylka } : { fajl: v.fajl, oblozhka: v.oblozhka }; })) });
           });
         });
         chain = chain.then(function () { L.otzyvy = oz.filter(function (o) { return o.tekst; }); });
