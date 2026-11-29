@@ -402,7 +402,8 @@ body.pn-open #home{transform:scale(.965) translateX(-1.5%);transform-origin:50% 
 .wm{position:absolute;inset:0;pointer-events:none;background-repeat:repeat;background-size:420px 260px}
 .deck-ui{flex:none;position:relative;padding:8px 0 calc(clamp(16px,3.4vh,34px) + var(--sb));display:flex;justify-content:center;align-items:center;gap:14px;z-index:3}
 /* VP_VNUTRI: в комнате работы только свайпом (стрелок нет), внутри работы стрелки листают её фото; одно фото - без стрелок */
-html[data-vnutri] #dPrev,html[data-vnutri] #dNext{display:none}
+/* на ПК мышью не свайпнешь - там стрелки комнаты остаются (мастер 2026-11-28: "кнопки пропали") */
+@media (hover:none),(pointer:coarse){html[data-vnutri] #dPrev,html[data-vnutri] #dNext{display:none}}
 html[data-vnutri] #work.odno .nav-g{display:none}
 .dots{display:flex;gap:7px}
 .dots i{width:8px;height:8px;border-radius:99px;background:rgba(244,238,228,.3);transition:width .4s var(--ease),background .3s}

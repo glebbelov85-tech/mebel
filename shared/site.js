@@ -115,7 +115,7 @@
 
   // --- пометка "Обновление" и подсказка "Доступно обновление" ---
   // VER вшивает build.py при сборке; version.json на сервере - номер самой свежей сборки.
-  var VER = {"v": "20261128130146", "at": "2026-11-28T13:01:46Z", "note": "Клиентская ссылка krasnodar/klient/ теперь открывает \"дом на фото\" (прежняя - krasnodar/klient-staraya/)"};
+  var VER = {"v": "20261129120200", "at": "2026-11-29T12:02:00Z", "note": "Витрина: отзывы и правки мастера сразу на новом адресе, анимация на ПК при выключенных эффектах Windows, стрелки в комнате на ПК, дом шире на ПК (пробно)"};
   var MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   function verDate(v, withTime) {
     var d = v && new Date(v.at);
@@ -142,6 +142,21 @@
       .then(function (nv) { if (nv && nv.v && nv.v > VER.v) showNew(nv); })
       .catch(function () {});
   }
+  // Клиентские страницы витрины (2026-11-29): подсказку не показываем, а если браузер открыл старую копию страницы
+  // (из кэша или кнопкой "Назад"), тихо перезагружаем один раз - клиент всегда видит свежую витрину.
+  function freshClient() {
+    if (!VER || !window.fetch || location.protocol === "file:" || !/^kr-(klient|novaya|proba)$/.test(me)) return;
+    fetch(root() + "version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (nv) {
+        if (!nv || !nv.v || !(nv.v > VER.v)) return;
+        var k = "kr-fresh-" + nv.v;
+        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) { return; }
+        location.reload();
+      }).catch(function () {});
+  }
+  freshClient();
+  window.addEventListener("pageshow", function (e) { if (e.persisted) freshClient(); });
   function showNew(nv) {
     try { if (sessionStorage.getItem("ms-new-skip") === nv.v) return; } catch (e) {}
     if (document.getElementById("msNew")) return;

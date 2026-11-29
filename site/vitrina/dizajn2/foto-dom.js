@@ -14,6 +14,7 @@
   var home = $("home"), house = $("house");
   if (!home || !house || !window.VP_HOUSE) return;
   H.setAttribute("data-fd", "");
+  var WIDE = !!window.FD_SHIROKO; if (WIDE) H.setAttribute("data-fdw", "");
   var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^/]*$/, "") : "../../vitrina/dizajn2/"; })();
   var FOTO = { w: 1170, h: 6204 }; // пропорции фото дома (все размеры одинаковой формы)
   var Q = new URLSearchParams(location.search);
@@ -31,7 +32,7 @@
     '<div class="fd-side" aria-hidden="true"></div>' +
     '<div class="fd-col">' +
       '<img class="fd-img" alt="" draggable="false" decoding="async" fetchpriority="high" width="' + FOTO.w + '" height="' + FOTO.h + '"' +
-      ' src="' + BASE + 'dom-foto/dom-780.jpg" srcset="' + BASE + 'dom-foto/dom-780.jpg 780w, ' + BASE + 'dom-foto/dom-1170.jpg 1170w" sizes="(min-width: 700px) 600px, 100vw">' +
+      ' src="' + BASE + 'dom-foto/dom-780.jpg" srcset="' + BASE + 'dom-foto/dom-780.jpg 780w, ' + BASE + 'dom-foto/dom-1170.jpg 1170w" sizes="' + (WIDE ? "(min-width: 900px) min(64vw, 1170px), " : "") + '(min-width: 700px) 600px, 100vw">' +
       '<i class="fd-veil" aria-hidden="true"></i>' +
       '<div class="fd-rooms" id="fdRooms"></div>' +
       '<p class="fd-hint" aria-hidden="true"><i></i><span>Ведите вниз</span></p>' +
