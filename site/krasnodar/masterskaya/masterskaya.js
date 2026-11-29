@@ -667,9 +667,10 @@
   var OTZ_OPEN = null;
   function vOtzyvy() {
     var L = otzList();
-    var h = '<section role="tabpanel"><h1>Отзывы</h1><p class="lead">Клиент пишет отзыв на сайте - он приходит вам в WhatsApp вместе с фото. Скопируйте сообщение и вставьте сюда: имя и текст заполнятся сами. Фото и видео из чата добавьте кнопкой. На сайте отзыв появится после публикации.</p>' +
+    var h = '<section role="tabpanel"><h1>Отзывы</h1><p class="lead">Клиент пишет отзыв на сайте - он приходит вам в WhatsApp. Перепечатывать ничего не нужно:</p>' +
+      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото и видео из чата сохраните в галерею и добавьте кнопкой «Добавить фото и видео» в карточке отзыва.</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
       '<div class="eyebrow">Новый отзыв</div><div class="card"><div class="f"><label for="oPaste">Сообщение из WhatsApp</label><textarea id="oPaste" rows="4" placeholder="Нажмите на сообщение в WhatsApp - «Копировать» - и вставьте сюда"></textarea></div>' +
-      '<div class="btns"><button type="button" class="btn" id="oParse">Разобрать и добавить</button><button type="button" class="btn l" id="oNew">Написать вручную</button></div></div>' +
+      '<div class="btns">' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn" id="oClip">Вставить из WhatsApp</button>' : "") + '<button type="button" class="btn' + (navigator.clipboard && navigator.clipboard.readText ? " l" : "") + '" id="oParse">Разобрать и добавить</button><button type="button" class="btn l" id="oNew">Написать вручную</button></div></div>' +
       '<div class="eyebrow">Отзывы на сайте' + (L.length ? " · " + L.length : "") + '</div>' +
       (L.length ? "" : '<p class="mhs">Пока нет ни одного. Первый отзыв можно попросить у довольного клиента: ссылка на сайт - раздел «Отзывы» - «Оставить отзыв».</p>') +
       L.map(function (o, i) {
@@ -690,10 +691,18 @@
           '<div class="btns"><button type="button" class="btn sm" data-oc>Свернуть</button><button type="button" class="btn l sm" data-odel>Удалить отзыв</button></div></div>';
       }).join("") + "</section>";
     $("main").innerHTML = h;
-    $("oParse").onclick = function () {
-      var t = $("oPaste").value; if (!t.trim()) { toast("Сначала вставьте сообщение"); $("oPaste").focus(); return; }
+    function fromText(t) {
+      if (!t.trim()) { toast("Сначала вставьте сообщение"); $("oPaste").focus(); return; }
       var p = parseOtz(t); if (!p.tekst) { toast("Не нашёл текст отзыва - проверьте сообщение"); return; }
-      addOtz(p); toast(p.imya ? "Отзыв от " + p.imya + " добавлен. Добавьте фото из чата и опубликуйте" : "Отзыв добавлен - впишите имя");
+      addOtz(p); toast(p.imya ? "Отзыв от " + p.imya + " добавлен. Добавьте фото из чата и опубликуйте во вкладке «Опубликовать»" : "Отзыв добавлен - впишите имя", 5000);
+    }
+    $("oParse").onclick = function () { fromText($("oPaste").value); };
+    // одной кнопкой из буфера обмена: браузер спросит разрешение один раз; отказ - вставить в поле вручную
+    if ($("oClip")) $("oClip").onclick = function () {
+      navigator.clipboard.readText().then(function (t) {
+        if (!/Отзыв/.test(t || "")) { $("oPaste").value = t || ""; toast("В буфере не отзыв. Скопируйте сообщение в WhatsApp и нажмите ещё раз", 5000); return; }
+        $("oPaste").value = t; fromText(t);
+      }, function () { toast("Браузер не дал прочитать буфер - вставьте сообщение в поле (нажать и подержать - «Вставить»)", 6000); $("oPaste").focus(); });
     };
     $("oNew").onclick = function () { addOtz({ imya: "", otkuda: "", kontakt: "", tekst: "" }); };
     [].forEach.call(document.querySelectorAll("[data-oo]"), function (b) { b.onclick = function () { OTZ_OPEN = b.getAttribute("data-oo"); vOtzyvy(); var c = document.querySelector(".otzc:not(.otzs)"); if (c) c.scrollIntoView({ block: "start" }); }; });
