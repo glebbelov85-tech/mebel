@@ -1162,6 +1162,7 @@
     if (c.fon) L.push("Фон витрины: " + fonName(S.fon));
     return L;
   }
+  var PUB = null, PUBT = 0; // PUB - последняя публикация в этой вкладке: { sobrano, at, zerkalo }, PUBT - таймер проверки "уже на сайте"
   var PJ, PB = null; // PJ - настройка публикации с сайта (enc/p.json, зашифрована), PB - она же расшифрованная (код введён)
   function pubState(force) {
     if (PJ !== undefined && !force) return Promise.resolve();
@@ -1182,7 +1183,8 @@
       '<p style="margin:0;color:var(--muted)">Пока нечего публиковать: вы ничего не меняли.</p>';
     var wait = KrPub.zhdat(PB);
     var h = '<section role="tabpanel"' + (still ? ' class="still"' : "") + "><h1>Опубликовать</h1>";
-    if (done) h += '<div class="card pub-ok"><h2>Опубликовано</h2><p>Правки ушли на сайт. Клиенты увидят их через ' + esc(wait) + ' - столько сайт обновляется. Если откроете витрину раньше и не увидите правок - просто обновите страницу чуть позже.</p><div class="btns"><a class="btn" href="../klient/">Открыть витрину</a></div></div>';
+    if (done) h += '<div class="card pub-ok" id="pOk"><h2>Опубликовано</h2><p id="pOkT">Правки ушли на сайт. Проверяю, когда их увидят клиенты. Обычно это ' + esc(wait) + '. Страницу можно не держать открытой.</p>' +
+      '<p class="save" id="pOkS" role="status" aria-live="polite"><span class="pdot"></span><span>Ждём, пока сайт обновится…</span></p><div class="btns"><a class="btn" href="../klient/">Открыть витрину</a></div></div>';
     if (on) {
       h += '<p class="lead">Всё, что вы поменяли в Мастерской, уходит на витрину одной кнопкой.</p><div class="card"><div class="eyebrow" style="margin-top:0">Что изменится</div>' + list +
         '<div class="btns"><button type="button" class="btn" id="pGo"' + (any ? "" : " disabled") + ">Опубликовать на сайт</button></div></div>";
@@ -1205,10 +1207,11 @@
       '<div class="btns"><button type="button" class="btn l sm" id="pDl"' + (any ? "" : " disabled") + ">Скачать файл</button>" + (share ? '<button type="button" class="btn l sm" id="pSh"' + (any ? "" : " disabled") + ">Отправить файлом</button>" : "") + "</div></div>" +
       '<div class="mi"><b>Очистить черновик</b><p>Стереть всё, что вы поменяли, но ещё не опубликовали. Опубликованное на сайте останется.</p><div class="btns"><button type="button" class="btn l sm" id="pClr">Очистить черновик</button></div></div>' +
       (PB ? '<div class="mi"><b>Чужой телефон?</b><p>Забыть код мастера на этом устройстве.</p><div class="btns"><button type="button" class="btn l sm" id="pOff">Отключить публикацию здесь</button></div></div>' : "") +
-      (owner() ? '<div class="mi"><b>Для Александра</b><p>Ключ GitHub, репозиторий и код мастера.</p><div class="btns"><button type="button" class="btn l sm" id="pSet">Настройка публикации</button></div></div>' : "") +
+      (owner() ? '<div class="mi"><b>Для Александра</b><p>Ключ GitHub, репозиторий и код мастера.</p><div class="btns"><button type="button" class="btn l sm" id="pSet">Настройка публикации</button>' + (PJ ? '<button type="button" class="btn l sm" id="pZer">Сразу на новый адрес</button>' : "") + "</div></div>" : "") +
       "</details></section>";
     $("main").innerHTML = h;
     if ($("pGo")) $("pGo").onclick = function () { publish().then(function () { drawPaket(true, true); scrollTo(0, 0); }, err); };
+    if (done) watchPub();
     if ($("pUn")) {
       var inp = $("pCode");
       inp.oninput = function () { var d = KrPub.digits(inp.value).slice(0, 12); var f = KrPub.fmtCode(d); if (f !== inp.value) inp.value = f; };
@@ -1235,6 +1238,29 @@
     };
     if ($("pOff")) $("pOff").onclick = function () { KrPub.forget().then(function () { PB = null; toast("На этом устройстве публикация отключена"); drawPaket(false, true); }); };
     if ($("pSet")) $("pSet").onclick = vSetup;
+    if ($("pZer")) $("pZer").onclick = vZerkalo;
+  }
+  // после публикации раз в 15 с смотрим, видят ли правки клиенты (тот же адрес, что у Мастерской), до 40 минут
+  function watchPub() {
+    clearTimeout(PUBT);
+    if (!PUB || !PB) return;
+    var t0 = PUB.at;
+    (function check() {
+      if (!$("pOkS") || !PUB || PUB.at !== t0) return;
+      KrPub.naSajte(PUB.sobrano, PB.pin).then(function (ok) {
+        var st = $("pOkS"); if (!st || !PUB || PUB.at !== t0) return;
+        var min = Math.floor((Date.now() - t0) / 60000);
+        if (ok) {
+          st.innerHTML = "<span><b>Уже на сайте.</b> Клиенты видят правки. Если витрина у вас уже открыта - обновите страницу.</span>";
+          st.classList.add("ok"); $("pOkT").textContent = "Правки ушли на сайт.";
+          if (window.KR_SLOJ) window.KR_SLOJ.sobrano = PUB.sobrano; banner();
+          return;
+        }
+        if (Date.now() - t0 > 40 * 60000) { st.textContent = "Сайт обновляется дольше обычного. Правки сохранены и появятся сами - проверьте витрину позже."; return; }
+        st.innerHTML = '<span class="pdot"></span><span>Ждём, пока сайт обновится…' + (min ? " прошло " + min + " мин." : "") + (PUB.zerkalo && PUB.zerkalo !== "ok" ? " Сразу на новый адрес отправить не вышло, поэтому чуть дольше." : "") + "</span>";
+        PUBT = setTimeout(check, 15000);
+      });
+    })();
   }
   function clearDraft() {
     S.novye.concat(S.k).forEach(function (w) { (w.media || []).forEach(function (m) { del("m:" + m.id); del("o:" + m.id); del("k:" + m.id); }); });
@@ -1381,8 +1407,9 @@
     }).then(function (m) {
       files.push({ name: "m.bin", data: m });
       var msg = "Мастерская: " + changeLines(c).join(", ").toLowerCase();
-      return KrPub.commit(B, files, msg, function (t, p) { busy("Публикую", t, .3 + .68 * p); });
-    }).then(function () {
+      return KrPub.commitAll(B, files, msg, function (t, p) { busy("Публикую", t, .3 + .68 * p); });
+    }).then(function (r) {
+      PUB = { sobrano: L.sobrano, at: Date.now(), zerkalo: r && r.zerkalo };
       try { localStorage.setItem("kr-ms-pub", JSON.stringify({ at: Date.now(), sobrano: L.sobrano })); } catch (e) {}
       afterPublish(L);
       $("busy").hidden = true; $("busyX").hidden = false;
@@ -1450,6 +1477,37 @@
         $("sCopy").onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(r.code) : Promise.reject()).then(function () { toast("Код скопирован"); }, function () { toast("Выделите код и скопируйте вручную"); }); };
         $("sGo").disabled = false;
       }, function (e) { $("sGo").disabled = false; $("sMsg").textContent = e.message || String(e); });
+    };
+    scrollTo(0, 0);
+  }
+
+  // ---------- Сразу на новый адрес (Александр, 2026-11-29) ----------
+  // Второй ключ GitHub - только на репозиторий нового адреса. Код мастера не меняется: настройка перешифровывается им же.
+  function vZerkalo() {
+    TAB = "setup";
+    [].forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.setAttribute("aria-selected", "false"); });
+    var z = PB && PB.zerkalo, NEW = "vitrina-mastera/vitrina-mastera.github.io";
+    $("main").innerHTML = '<section role="tabpanel"><h1>Сразу на новый адрес</h1><p class="lead">Новый адрес витрины сам подтягивает правки мастера, но GitHub делает это с опозданием - бывает, час и больше. С этим ключом каждая публикация сразу уходит и туда, и клиенты видят правки через 1-2 минуты.</p>' +
+      (z ? '<p class="note"><b>Уже включено</b> для ' + esc(z.repo) + ". Можно заменить ключ (например, когда истечёт) или убрать.</p>" : "") +
+      '<div class="card"><p style="margin-bottom:8px"><b style="font-weight:500">1. Ключ GitHub для нового адреса.</b> Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>:</p>' +
+      '<ul style="margin:0 0 6px 20px;color:var(--muted);font-size:14.5px"><li>Token name - «Мастерская, новый адрес», Expiration - на год;</li><li><b>Resource owner</b> - vitrina-mastera (организация нового адреса);</li><li>Repository access - <b>Only select repositories</b> → vitrina-mastera.github.io;</li><li>Permissions → Repository → <b>Contents: Read and write</b> (остальное не трогать);</li><li>Generate token, скопировать и вставить ниже.</li></ul></div>' +
+      '<div class="card g2"><div class="f w"><label for="zTok">Ключ GitHub нового адреса</label><input id="zTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><small>Пустое поле - убрать: публикации снова пойдут только через основной адрес.</small></div>' +
+      '<div class="f w"><label for="zCode">Код мастера</label><input id="zCode" inputmode="numeric" autocomplete="off" placeholder="0000-0000-0000" maxlength="20"><small>Тот же, что у мастера. Он не поменяется - мастеру ничего вводить заново не нужно.</small></div>' +
+      '<details class="more" style="grid-column:1/-1"><summary>Репозиторий и папка</summary><div class="g2" style="margin-top:12px"><div class="f"><label for="zRepo">Репозиторий нового адреса</label><input id="zRepo" spellcheck="false" value="' + esc(z ? z.repo : NEW) + '"></div>' +
+      '<div class="f"><label for="zBr">Ветка</label><input id="zBr" spellcheck="false" value="' + esc(z ? z.branch : "main") + '"></div>' +
+      '<div class="f w"><label for="zPath">Папка для файлов</label><input id="zPath" spellcheck="false" value="' + esc(z ? z.paths.join(" ") : "krasnodar/enc/") + '"></div></div></details></div>' +
+      '<div class="btns"><button type="button" class="btn" id="zGo">Проверить и сохранить</button><button type="button" class="btn l" id="zBack">Назад</button></div><p class="save" id="zMsg" role="status" style="margin-top:10px"></p></section>';
+    var ci = $("zCode");
+    ci.oninput = function () { var d = KrPub.digits(ci.value).slice(0, 12); var f = KrPub.fmtCode(d); if (f !== ci.value) ci.value = f; };
+    $("zBack").onclick = function () { go("paket"); };
+    $("zGo").onclick = function () {
+      $("zGo").disabled = true;
+      KrPub.zerkaloSetup({ code: ci.value, token: $("zTok").value, repo: $("zRepo").value, branch: $("zBr").value, paths: $("zPath").value }, PJ, function (t) { $("zMsg").textContent = t + "…"; }).then(function (r) {
+        PJ = r.pj; if (PB) PB = r.B;
+        $("zTok").value = ""; ci.value = "";
+        $("zMsg").innerHTML = r.B.zerkalo ? "<b>Готово.</b> Следующая публикация мастера сразу уйдёт и на новый адрес." : "<b>Убрано.</b> Публикации идут только через основной адрес.";
+        $("zGo").disabled = false;
+      }, function (e) { $("zGo").disabled = false; $("zMsg").textContent = e.message || String(e); });
     };
     scrollTo(0, 0);
   }

@@ -3,6 +3,30 @@
 <head>
 <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
 <meta name="referrer" content="no-referrer">
+<script>window.KR_DVIZHENIE = true;(function () {
+  var Q = /prefers-reduced-motion\s*:\s*reduce/i, mm = window.matchMedia;
+  if (!mm || !mm.call(window, "(prefers-reduced-motion: reduce)").matches) return;
+  window.matchMedia = function (q) {
+    if (!Q.test(String(q))) return mm.call(window, q);
+    var f = function () {};
+    return { matches: false, media: String(q), onchange: null, addEventListener: f, removeEventListener: f, addListener: f, removeListener: f, dispatchEvent: function () { return false; } };
+  };
+  function strip(sh) {
+    var r; try { r = sh.cssRules; } catch (e) { return; } if (!r) return;
+    for (var i = r.length - 1; i >= 0; i--) {
+      var m = r[i].media; if (m && Q.test(m.mediaText)) { try { sh.deleteRule(i); } catch (e) {} }
+      else if (r[i].cssRules && r[i].cssRules.length) strip(r[i]);
+    }
+  }
+  function node(n) {
+    if (!n || (n.tagName !== "STYLE" && n.tagName !== "LINK")) return;
+    if (n.sheet) strip(n.sheet);
+    if (n.tagName === "LINK") n.addEventListener("load", function () { strip(n.sheet); });
+  }
+  function all() { for (var i = 0; i < document.styleSheets.length; i++) strip(document.styleSheets[i]); }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, node); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", all); window.addEventListener("load", all);
+})();</script>
 <script>window.D2_TEMA = "kino"; window.D2_DOM = "linii"; window.D2_ZH = true; window.D2_P = true; window.VP_VID = "zhurnal"; window.VP_PREVIEW = true; window.D2_KLIENT = true; window.VP_ZASTAVKA = true; window.D2_ZS2 = true; window.KR_ZAGRUZKA = true; window.D2_FOTO = true; window.VP_VNUTRI = true; window.VP_PORYADOK = ["spalni", "garderobnye", "vannye", "ofisy", "detali", "gostinye", "kuhni", "prihozhie"];</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -401,7 +425,8 @@ body.pn-open #home{transform:scale(.965) translateX(-1.5%);transform-origin:50% 
 .wm{position:absolute;inset:0;pointer-events:none;background-repeat:repeat;background-size:420px 260px}
 .deck-ui{flex:none;position:relative;padding:8px 0 calc(clamp(16px,3.4vh,34px) + var(--sb));display:flex;justify-content:center;align-items:center;gap:14px;z-index:3}
 /* VP_VNUTRI: в комнате работы только свайпом (стрелок нет), внутри работы стрелки листают её фото; одно фото - без стрелок */
-html[data-vnutri] #dPrev,html[data-vnutri] #dNext{display:none}
+/* на ПК мышью не свайпнешь - там стрелки комнаты остаются (мастер 2026-11-28: "кнопки пропали") */
+@media (hover:none),(pointer:coarse){html[data-vnutri] #dPrev,html[data-vnutri] #dNext{display:none}}
 html[data-vnutri] #work.odno .nav-g{display:none}
 .dots{display:flex;gap:7px}
 .dots i{width:8px;height:8px;border-radius:99px;background:rgba(244,238,228,.3);transition:width .4s var(--ease),background .3s}

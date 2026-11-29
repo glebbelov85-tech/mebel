@@ -59,6 +59,35 @@ def version():
     return {"v": now.strftime("%Y%m%d%H%M%S"), "at": now.isoformat().replace("+00:00", "Z"), "note": note}
 
 
+# Анимация всегда (2026-11-29): до всех стилей и скриптов страницы. matchMedia отвечает "не просили убрать анимацию",
+# правила @media (prefers-reduced-motion: reduce) вычищаются из своих стилей (ссылки, <style>, добавленные позже).
+DVIZHENIE_JS = """<script>window.KR_DVIZHENIE = true;(function () {
+  var Q = /prefers-reduced-motion\\s*:\\s*reduce/i, mm = window.matchMedia;
+  if (!mm || !mm.call(window, "(prefers-reduced-motion: reduce)").matches) return;
+  window.matchMedia = function (q) {
+    if (!Q.test(String(q))) return mm.call(window, q);
+    var f = function () {};
+    return { matches: false, media: String(q), onchange: null, addEventListener: f, removeEventListener: f, addListener: f, removeListener: f, dispatchEvent: function () { return false; } };
+  };
+  function strip(sh) {
+    var r; try { r = sh.cssRules; } catch (e) { return; } if (!r) return;
+    for (var i = r.length - 1; i >= 0; i--) {
+      var m = r[i].media; if (m && Q.test(m.mediaText)) { try { sh.deleteRule(i); } catch (e) {} }
+      else if (r[i].cssRules && r[i].cssRules.length) strip(r[i]);
+    }
+  }
+  function node(n) {
+    if (!n || (n.tagName !== "STYLE" && n.tagName !== "LINK")) return;
+    if (n.sheet) strip(n.sheet);
+    if (n.tagName === "LINK") n.addEventListener("load", function () { strip(n.sheet); });
+  }
+  function all() { for (var i = 0; i < document.styleSheets.length; i++) strip(document.styleSheets[i]); }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, node); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", all); window.addEventListener("load", all);
+})();</script>
+"""
+
+
 def krasnodar():
     out = os.path.join(OUT, "krasnodar")
     shutil.copytree(os.path.join(HERE, "krasnodar"), out)
@@ -161,12 +190,24 @@ def krasnodar():
     ZASTAVKA2_KLIENT = True
     hz = hn.replace("window.VP_ZASTAVKA = true;", "window.VP_ZASTAVKA = true; window.D2_ZS2 = true; window.KR_ZAGRUZKA = true;", 1)
     assert hz.count("D2_ZS2") == 1
-    wr(os.path.join(out, "novaya", "index.html"), hz)
+    # 2026-11-29 (видео мастера с ПК: "без анимации вообще и без комнат"): в Windows часто выключены "Эффекты анимации",
+    # браузер тогда сообщает prefers-reduced-motion: reduce, и витрина убирала заставку, проявление комнат и переходы.
+    # Мастер просит анимацию у всех - на новой главной (novaya/, klient/) эту настройку не слушаем (KR_DVIZHENIE).
+    # ОТКАТ: DVIZHENIE_VSEGDA = False.
+    DVIZHENIE_VSEGDA = True
+    if DVIZHENIE_VSEGDA:
+        hz = hz.replace("<head>\n" + noindex, "<head>\n" + noindex + DVIZHENIE_JS, 1)
+        assert hz.count("KR_DVIZHENIE") == 1
+    # 2026-11-29 пробно на novaya/: на ПК дом шире (2/3 экрана, FD_SHIROKO). На klient - SHIROKO_KLIENT = True. ОТКАТ: False.
+    SHIROKO_KLIENT = False
+    hw = hz.replace("window.D2_FOTO = true;", "window.D2_FOTO = true; window.FD_SHIROKO = true;", 1)
+    assert hw.count("FD_SHIROKO") == 1
+    wr(os.path.join(out, "novaya", "index.html"), hw)
     # 2026-11-28 (Александр: "да"): клиентская ссылка klient/ открывает "дом на фото" (то же, что novaya/).
     # Прежний klient/ (дом линиями) сохранён в klient-staraya/. ОТКАТ: KLIENT_NOVAYA = False - klient/ снова прежний.
     KLIENT_NOVAYA = True
     wr(os.path.join(out, "klient-staraya", "index.html"), h)
-    if KLIENT_NOVAYA: wr(os.path.join(out, "klient", "index.html"), hz if ZASTAVKA2_KLIENT else hn)
+    if KLIENT_NOVAYA: wr(os.path.join(out, "klient", "index.html"), (hw if SHIROKO_KLIENT else hz) if ZASTAVKA2_KLIENT else hn)
     # старый адрес дома ведёт на главную (с тем же #rabota=/#komnata=)
     wr(os.path.join(out, "dom", "index.html"), '<!DOCTYPE html>\n<html lang="ru"><head><meta charset="UTF-8">\n' + noindex +
        '<title>Закрытая витрина</title>\n<script>location.replace("../" + location.search + location.hash);</script>\n'

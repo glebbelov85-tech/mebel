@@ -142,6 +142,21 @@
       .then(function (nv) { if (nv && nv.v && nv.v > VER.v) showNew(nv); })
       .catch(function () {});
   }
+  // Клиентские страницы витрины (2026-11-29): подсказку не показываем, а если браузер открыл старую копию страницы
+  // (из кэша или кнопкой "Назад"), тихо перезагружаем один раз - клиент всегда видит свежую витрину.
+  function freshClient() {
+    if (!VER || !window.fetch || location.protocol === "file:" || !/^kr-(klient|novaya|proba)$/.test(me)) return;
+    fetch(root() + "version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (nv) {
+        if (!nv || !nv.v || !(nv.v > VER.v)) return;
+        var k = "kr-fresh-" + nv.v;
+        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) { return; }
+        location.reload();
+      }).catch(function () {});
+  }
+  freshClient();
+  window.addEventListener("pageshow", function (e) { if (e.persisted) freshClient(); });
   function showNew(nv) {
     try { if (sessionStorage.getItem("ms-new-skip") === nv.v) return; } catch (e) {}
     if (document.getElementById("msNew")) return;

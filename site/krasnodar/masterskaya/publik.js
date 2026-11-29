@@ -186,6 +186,70 @@
     });
   }
 
+  // ---------- зеркало: сразу и на новый адрес (2026-11-29) ----------
+  // Новый адрес витрин (отдельный репозиторий) подтягивает правки из основного по расписанию GitHub, а оно опаздывает
+  // на час и больше: мастер опубликовал отзыв, а клиенты увидели его через полтора часа. Поэтому, если Александр
+  // добавил второй ключ (только на репозиторий нового адреса), те же файлы сразу кладутся и туда - сайт обновится за 1-2 минуты.
+  // Хранится в той же настройке p.json (B.zerkalo = { repo, branch, paths, token }), зашифрованной кодом мастера; код не меняется.
+  function zerkaloB(B) { return B && B.zerkalo && B.zerkalo.token ? { repo: B.zerkalo.repo, branch: B.zerkalo.branch || "main", paths: B.zerkalo.paths, token: B.zerkalo.token, pin: B.pin } : null; }
+  // основной коммит обязателен; зеркало - по возможности (не вышло - правки всё равно дойдут по расписанию)
+  function commitAll(B, files, message, progress) {
+    progress = progress || function () {};
+    return commit(B, files, message, progress).then(function (sha) {
+      var Z2 = zerkaloB(B);
+      if (!Z2) return { sha: sha, zerkalo: null };
+      return commit(Z2, files, message, function (t, p) { progress("Новый адрес: " + t.toLowerCase(), p); })
+        .then(function () { return { sha: sha, zerkalo: "ok" }; }, function (e) { try { console.warn("Новый адрес не обновлён сразу:", e); } catch (x) {} return { sha: sha, zerkalo: e.message || String(e) }; });
+    });
+  }
+  function cleanRepo(r) { return String(r || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$|\/+$/g, ""); }
+  function cleanPaths(t) { return String(t || "").split(/[\s,]+/).map(function (p) { p = p.trim().replace(/^\/+/, ""); return p && !/\/$/.test(p) ? p + "/" : p; }).filter(Boolean); }
+  // o: { code, token, repo, branch, paths } (token пустой - убрать зеркало). Код мастера тот же: p.json перешифровывается тем же ключом.
+  function zerkaloSetup(o, pj, progress) {
+    progress = progress || function () {};
+    var code = digits(o.code), key, B, Z2 = null;
+    if (code.length !== 12) return Promise.reject(new Error("Код мастера - 12 цифр"));
+    if (!pj) return Promise.reject(new Error("Сначала нужна основная настройка публикации"));
+    progress("Проверяю код мастера");
+    return pbkdf(code, Z.b64(pj.salt), pj.iter || ITER, ["encrypt", "decrypt"]).then(function (k) {
+      key = k;
+      return unseal(k, Z.b64(pj.d).buffer).then(function (p) { B = JSON.parse(td.decode(p)); }, function () { throw new Error("Неверный код мастера"); });
+    }).then(function () {
+      var tok = String(o.token || "").trim();
+      if (!tok) { delete B.zerkalo; return; }
+      Z2 = { repo: cleanRepo(o.repo), branch: String(o.branch || "main").trim() || "main", paths: cleanPaths(o.paths), token: tok, pin: B.pin };
+      if (!/^[\w.-]+\/[\w.-]+$/.test(Z2.repo)) throw new Error("Репозиторий нового адреса - в виде владелец/название");
+      if (!Z2.paths.length) throw new Error("Нужна папка, обычно krasnodar/enc/");
+      if (tok.length < 20) throw new Error("Вставьте ключ GitHub целиком");
+      progress("Проверяю ключ и репозиторий нового адреса");
+      return gh(Z2, "GET", "").catch(function (e) {
+        if (e.status === 404 || e.status === 403 || e.status === 401) throw new Error("Ключ не видит репозиторий «" + Z2.repo + "». При выпуске ключа Resource owner - владелец этого репозитория, в Repository access выбран он.");
+        throw e;
+      }).then(function () {
+        return gh(Z2, "GET", "/contents/" + enc(Z2.paths[0] + "meta.json") + "?ref=" + encodeURIComponent(Z2.branch), null, true);
+      }).then(function (buf) {
+        if (!buf) throw new Error("В репозитории «" + Z2.repo + "» нет папки «" + Z2.paths[0] + "» с витриной");
+        B.zerkalo = { repo: Z2.repo, branch: Z2.branch, paths: Z2.paths, token: tok, dobavleno: new Date().toISOString() };
+      });
+    }).then(function () {
+      progress("Шифрую настройку тем же кодом мастера");
+      return seal(key, te.encode(JSON.stringify(B)));
+    }).then(function (c) {
+      var pj2 = { v: 1, iter: pj.iter || ITER, salt: pj.salt, d: u8b64(c) }, files = [{ name: "p.json", data: te.encode(JSON.stringify(pj2) + "\n") }];
+      // p.json кладём и на новый адрес: нет права записи - узнаем сейчас, а не при публикации мастера
+      return commit(B, files, "Мастерская: настройка публикации (новый адрес)", progress).then(function () {
+        return Z2 ? commit(Z2, files, "Мастерская: настройка публикации (новый адрес)", progress) : null;
+      }).then(function () { return { pj: pj2, B: B }; });
+    });
+  }
+  // опубликованное уже видно на этом адресе? Читает enc/m.bin мимо кэша и сравнивает время сборки.
+  function naSajte(sobrano, pin) {
+    return Promise.all([siteKey(pin), fetch(BASE + "enc/m.bin?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.arrayBuffer() : null; })]).then(function (a) {
+      if (!a[1]) return false;
+      return unseal(a[0], a[1]).then(function (p) { return String(JSON.parse(td.decode(p)).sobrano || "") >= String(sobrano || ""); });
+    }).catch(function () { return false; });
+  }
+
   // Куда публиковать по умолчанию. Публикация всегда идёт в репо с исходниками (main glebbelov85-tech/mebel);
   // копия витрины на новом адресе (vitrina-mastera.github.io, см. site/tools/vitriny-vynos.py) сама подтягивает
   // main раз в 10 минут - писать туда не нужно. Поля в настройке можно поменять при окончательном переезде.
@@ -193,7 +257,8 @@
   // сколько ждать, пока правки появятся на этом адресе: сайт самого репо - 1-2 минуты, копия на другом адресе - 10-20
   function zhdat(B) {
     var own = B && B.repo ? B.repo.split("/")[0].toLowerCase() + ".github.io" : ISTOCHNIK.repo.split("/")[0].toLowerCase() + ".github.io";
-    return location.hostname.toLowerCase() === own ? "1-2 минуты" : "10-20 минут";
+    var z = B && B.zerkalo && B.zerkalo.token && B.zerkalo.repo ? B.zerkalo.repo.split("/")[0].toLowerCase() + ".github.io" : "";
+    return location.hostname.toLowerCase() === own || location.hostname.toLowerCase() === z ? "1-2 минуты" : "10-20 минут";
   }
   // где витрина живёт в репо: https://<владелец>.github.io/<репо>/krasnodar/ -> владелец/репо и "krasnodar/enc/"
   function guess() {
@@ -209,6 +274,6 @@
     return { repo: repo, branch: "main", paths: rel + "enc/\n" + "site/" + (rel || "krasnodar/") + "enc/" };
   }
 
-  window.KrPub = { zhdat: zhdat, cfg: cfg, unlock: unlock, saved: saved, forget: forget, siteKey: siteKey, readSloj: readSloj, commit: commit, setup: setup, guess: guess,
+  window.KrPub = { zhdat: zhdat, cfg: cfg, unlock: unlock, saved: saved, forget: forget, siteKey: siteKey, readSloj: readSloj, commit: commit, commitAll: commitAll, zerkaloSetup: zerkaloSetup, naSajte: naSajte, setup: setup, guess: guess,
     seal: seal, rnd: rnd, fmtCode: fmtCode, digits: digits };
 })();
