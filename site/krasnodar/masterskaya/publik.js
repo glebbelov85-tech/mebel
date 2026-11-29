@@ -242,6 +242,11 @@
       }).then(function () { return { pj: pj2, B: B }; });
     });
   }
+  // сколько занимает репозиторий сайта (с историей), МБ - GitHub советует держать до 1 ГБ. Сначала новый адрес, если он есть.
+  function razmer(B) {
+    var T = zerkaloB(B) || B;
+    return gh(T, "GET", "").then(function (r) { return r && r.size ? Math.round(r.size / 1024) : null; }).catch(function () { return null; });
+  }
   // опубликованное уже видно на этом адресе? Читает enc/m.bin мимо кэша и сравнивает время сборки.
   function naSajte(sobrano, pin) {
     return Promise.all([siteKey(pin), fetch(BASE + "enc/m.bin?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.arrayBuffer() : null; })]).then(function (a) {
@@ -274,6 +279,6 @@
     return { repo: repo, branch: "main", paths: rel + "enc/\n" + "site/" + (rel || "krasnodar/") + "enc/" };
   }
 
-  window.KrPub = { zhdat: zhdat, cfg: cfg, unlock: unlock, saved: saved, forget: forget, siteKey: siteKey, readSloj: readSloj, commit: commit, commitAll: commitAll, zerkaloSetup: zerkaloSetup, naSajte: naSajte, setup: setup, guess: guess,
+  window.KrPub = { zhdat: zhdat, cfg: cfg, unlock: unlock, saved: saved, forget: forget, siteKey: siteKey, readSloj: readSloj, commit: commit, commitAll: commitAll, zerkaloSetup: zerkaloSetup, naSajte: naSajte, razmer: razmer, setup: setup, guess: guess,
     seal: seal, rnd: rnd, fmtCode: fmtCode, digits: digits };
 })();

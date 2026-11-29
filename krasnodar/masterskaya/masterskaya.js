@@ -162,7 +162,11 @@
     return "";
   }
   function videoOk() { var c = document.createElement("canvas"); return !!(c.captureStream && recMime()); }
-  function addVideo(file, list, card) {
+  // Размер сайта (2026-11-29, вопрос Александра): видео со знаком всегда до 1280 px по длинной стороне и ~2,3 Мбит/с -
+  // минута ролика около 17 МБ. Длина: работа - до 2 минут, отзыв - до 1 минуты (VID_SEK). Больше 40 МБ файл не публикуется.
+  var VID_SEK = { rabota: 120, otzyv: 60 };
+  function addVideo(file, list, card, kind) {
+    var maxS = VID_SEK[kind] || VID_SEK.rabota;
     if (!videoOk()) { toast("Этот браузер не умеет записывать видео со знаком. Откройте Мастерскую в Chrome или Safari 15+", 5000); return Promise.resolve(); }
     var it = { id: uid(), tip: "video", st: "work", p: 0 }; list.push(it); drawMedia(card, list);
     var v = document.createElement("video"), src = URL.createObjectURL(file);
@@ -181,9 +185,9 @@
       v.onloadedmetadata = function () {
         var dur = v.duration;
         if (!isFinite(dur) || dur <= 0) dur = 0;
-        if (dur > 180) { fin(new Error("Ролик длиннее 3 минут - обрежьте его в галерее телефона")); done(); return; }
+        if (dur > maxS + 0.5) { fin(new Error("Ролик " + Math.round(dur) + " с - для " + (kind === "otzyv" ? "отзыва" : "работы") + " нужно не длиннее " + (maxS >= 120 ? maxS / 60 + " минут" : maxS / 60 + " минуты") + ". Обрежьте его в галерее телефона")); done(); return; }
         Promise.all([logoImg(), fontsReady()]).then(function (a) {
-          var s = fit(v.videoWidth, v.videoHeight, innerWidth < 900 ? 1280 : 1920), c = document.createElement("canvas"); c.width = s.w; c.height = s.h;
+          var s = fit(v.videoWidth, v.videoHeight, 1280), c = document.createElement("canvas"); c.width = s.w; c.height = s.h;
           var x = c.getContext("2d"), logo = a[0], mime = recMime();
           var stream = c.captureStream(30), tracks = stream.getVideoTracks().slice();
           // звук ролика - через Web Audio в запись (в динамики не идёт)
@@ -191,7 +195,7 @@
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) { actx = new AC(); var srcN = actx.createMediaElementSource(v), dst = actx.createMediaStreamDestination(); srcN.connect(dst); tracks = tracks.concat(dst.stream.getAudioTracks()); }
           } catch (e) { v.muted = true; }
-          var rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: s.w * s.h > 1e6 ? 4.5e6 : 2.5e6, audioBitsPerSecond: 128000 });
+          var rec = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 2.2e6, audioBitsPerSecond: 96000 });
           var parts = [];
           rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
           rec.onstop = function () {
@@ -455,7 +459,7 @@
     card.querySelector("[data-add]").onchange = function () {
       var fs = [].slice.call(this.files); this.value = "";
       // по одному: видео пишутся в реальном времени, фото - быстро
-      fs.reduce(function (p, f) { return p.then(function () { return /^video\//.test(f.type) ? addVideo(f, w.media, card) : addPhoto(f, w.media, card); }); }, Promise.resolve())
+      fs.reduce(function (p, f) { return p.then(function () { return /^video\//.test(f.type) ? addVideo(f, w.media, card, "rabota") : addPhoto(f, w.media, card); }); }, Promise.resolve())
         .then(function () { var bad = w.media.filter(function (m) { return m.st === "err"; }).length; toast(bad ? "Готово, но не всё получилось - см. отметки" : "Добавлено со знаком"); });
     };
     card.querySelector("[data-rm]").onclick = function () {
@@ -714,7 +718,7 @@
       [].forEach.call(card.querySelectorAll("[data-ovx]"), function (b) { b.onclick = function () { o.video.splice(+b.getAttribute("data-ovx"), 1); save(); vOtzyvy(); }; });
       card.querySelector("[data-oadd]").onchange = function () {
         var fs = [].slice.call(this.files); this.value = "";
-        fs.reduce(function (p, f) { return p.then(function () { return /^video\//.test(f.type) ? addVideo(f, o.media, card) : addPhoto(f, o.media, card); }); }, Promise.resolve())
+        fs.reduce(function (p, f) { return p.then(function () { return /^video\//.test(f.type) ? addVideo(f, o.media, card, "otzyv") : addPhoto(f, o.media, card); }); }, Promise.resolve())
           .then(function () { toast(o.media.some(function (m) { return m.st === "err"; }) ? "Готово, но не всё получилось - см. отметки" : "Добавлено"); });
       };
       card.querySelector("[data-oc]").onclick = function () { OTZ_OPEN = null; vOtzyvy(); };
@@ -1193,7 +1197,7 @@
     var wait = KrPub.zhdat(PB);
     var h = '<section role="tabpanel"' + (still ? ' class="still"' : "") + "><h1>Опубликовать</h1>";
     if (done) h += '<div class="card pub-ok" id="pOk"><h2>Опубликовано</h2><p id="pOkT">Правки ушли на сайт. Проверяю, когда их увидят клиенты. Обычно это ' + esc(wait) + '. Страницу можно не держать открытой.</p>' +
-      '<p class="save" id="pOkS" role="status" aria-live="polite"><span class="pdot"></span><span>Ждём, пока сайт обновится…</span></p><div class="btns"><a class="btn" href="../klient/">Открыть витрину</a></div></div>';
+      '<p class="save" id="pOkS" role="status" aria-live="polite"><span class="pdot"></span><span>Ждём, пока сайт обновится…</span></p><p class="note" id="pRaz" hidden></p><div class="btns"><a class="btn" href="../klient/">Открыть витрину</a></div></div>';
     if (on) {
       h += '<p class="lead">Всё, что вы поменяли в Мастерской, уходит на витрину одной кнопкой.</p><div class="card"><div class="eyebrow" style="margin-top:0">Что изменится</div>' + list +
         '<div class="btns"><button type="button" class="btn" id="pGo"' + (any ? "" : " disabled") + ">Опубликовать на сайт</button></div></div>";
@@ -1220,7 +1224,7 @@
       "</details></section>";
     $("main").innerHTML = h;
     if ($("pGo")) $("pGo").onclick = function () { publish().then(function () { drawPaket(true, true); scrollTo(0, 0); }, err); };
-    if (done) watchPub();
+    if (done) { watchPub(); razmerSajta(); }
     if ($("pUn")) {
       var inp = $("pCode");
       inp.oninput = function () { var d = KrPub.digits(inp.value).slice(0, 12); var f = KrPub.fmtCode(d); if (f !== inp.value) inp.value = f; };
@@ -1271,6 +1275,16 @@
       });
     })();
   }
+  // место на GitHub: показываем после публикации, с 700 МБ - предупреждение (видео лучше давать ссылками на ВК/YouTube/Rutube)
+  function razmerSajta() {
+    if (!PB) return;
+    KrPub.razmer(PB).then(function (mb) {
+      var e = $("pRaz"); if (!e || mb == null) return;
+      e.hidden = false;
+      e.innerHTML = mb >= 700 ? "<b>Сайт занимает " + mb + " МБ из рекомендованных 1000.</b> Места остаётся мало: новые длинные видео лучше выкладывать в ВК, YouTube или Rutube и давать ссылку. Напишите Александру." :
+        "Сайт занимает " + mb + " МБ из рекомендованных 1000.";
+    });
+  }
   function clearDraft() {
     S.novye.concat(S.k).forEach(function (w) { (w.media || []).forEach(function (m) { del("m:" + m.id); del("o:" + m.id); del("k:" + m.id); }); });
     if (S.logo) del("logo");
@@ -1287,13 +1301,13 @@
   // Публикация: свежие правки с GitHub + черновик -> новые зашифрованные файлы и m.bin одним коммитом.
   function publish() {
     var B = PB, key, L, files = [], c = changes(), nF = c.foto + c.video * 2 + (c.logo ? 1 : 0) + c.fonV * 2 + c.otzF, iF = 0;
-    var MAX = 95 * 1048576; // GitHub не принимает файлы больше 100 МБ
+    var MAX = 40 * 1048576; // одно видео - не больше 40 МБ (GitHub принимает до 100 МБ, но сайт не должен разрастаться)
     busy("Публикую", "Проверяю доступ", .02);
     function enc(id) {
       return get(id).then(function (b) {
         if (!b) throw new Error("Файл пропал из черновика - добавьте его заново");
         if (!b.size) return "";
-        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (до 95 МБ). Обрежьте ролик");
+        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (до 40 МБ). Обрежьте ролик");
         iF++; busy("Публикую", "Шифрую файлы: " + iF + " из " + nF, .05 + .25 * iF / Math.max(1, nF));
         return b.arrayBuffer();
       }).then(function (ab) {
