@@ -185,6 +185,16 @@ body.pn-open #home{transform:scale(.965) translateX(-1.5%);transform-origin:50% 
 .potz-m a,.potz-m video{display:block;aspect-ratio:1;width:100%;overflow:hidden;background:#000;object-fit:cover}
 .potz-m a img{width:100%;height:100%;object-fit:cover;display:block}
 .potz-m video{grid-column:span 2;aspect-ratio:16/10}
+/* плитка ролика по ссылке (ВК, YouTube, Rutube) или файла: нажатие открывает плеер */
+.vtile{position:relative;display:block;width:100%;aspect-ratio:1;overflow:hidden;background:#1B1712 center/cover no-repeat;border:0;padding:0;color:#fff;cursor:pointer}
+.vtile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,8,7,.1),rgba(8,8,7,.55))}
+.vtile .pl{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;background:rgba(244,238,228,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(244,238,228,.45);z-index:1;transition:transform .3s var(--ease)}
+.vtile .pl svg{width:16px;height:16px;margin-left:2px}
+.vtile small{position:absolute;left:8px;bottom:6px;z-index:1;font-size:11px;letter-spacing:.04em;opacity:.9}
+.vtile:hover .pl,.vtile:focus-visible .pl{transform:scale(1.08)}
+.potz-m .vtile{grid-column:span 2;aspect-ratio:16/10}
+.vtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.vtiles .vtile{aspect-ratio:16/10;border-radius:4px}
 .potz-o{margin:12px 0 0;padding:10px 0 0 14px;border-left:1px solid var(--line)}
 .potz-o b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .potz-o p{margin:4px 0 0;font-size:14.5px}
@@ -209,10 +219,11 @@ body.pn-open #home{transform:scale(.965) translateX(-1.5%);transform-origin:50% 
 .pcont .ln{display:flex;gap:10px;align-items:center;color:var(--muted);font-size:14px;padding:4px 2px}
 .pcont .ln a{color:var(--ink)}
 /* видеоплеер: вертикальное окно 9:16 */
-.vplayer{position:fixed;inset:0;z-index:65;background:rgba(5,4,3,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(56px + var(--st)) 12px calc(16px + var(--sb));opacity:0;visibility:hidden;transition:opacity .4s var(--ease),visibility 0s linear .4s}
+.vplayer{position:fixed;inset:0;z-index:65;background:rgba(5,4,3,.96);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:calc(56px + var(--st)) 12px calc(16px + var(--sb));opacity:0;visibility:hidden;transition:opacity .4s var(--ease),visibility 0s linear .4s}
 .vplayer.on{opacity:1;visibility:visible;transition:opacity .4s var(--ease)}
 .vp-frame{position:relative;height:min(78vh,calc((100vw - 24px)*16/9));height:min(78svh,calc((100vw - 24px)*16/9));aspect-ratio:9/16;max-width:100%;border-radius:18px;overflow:hidden;background:#000;transform:scale(.9) translateY(20px);transition:transform .55s var(--ease)}
 .vplayer.on .vp-frame{transform:none}
+.vp-frame.wide{height:auto;width:min(1100px,100%,calc(78vh*16/9));width:min(1100px,100%,calc(78svh*16/9));aspect-ratio:16/9}
 .vp-frame iframe,.vp-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
 .vp-bar{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;max-width:420px}
 .vp-bar b{font-size:15px}
@@ -793,6 +804,7 @@ body[data-vp=work] .toast.on{transform:translate(-50%,0)}
       <span class="fcnt" id="wCnt" aria-live="polite" hidden></span>
       <button type="button" class="ic" id="wNext" aria-label="Следующая работа"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
+    <button type="button" class="ic lbl wvid" id="wVid" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="wVidT">Видео</span></button>
     <div class="grp zoom" role="group" aria-label="Масштаб фото">
       <button type="button" class="zb" id="zOut" aria-label="Отдалить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
       <button type="button" class="zl" id="zLvl" title="Показать фото целиком">Целиком</button>
@@ -818,6 +830,7 @@ body[data-vp=work] .toast.on{transform:translate(-50%,0)}
         <div class="chips" id="sChips"></div>
         <div class="sec" id="sDetWrap"><h4>Детали крупным планом</h4><div class="details" id="sDetails"></div></div>
         <div class="sec" id="sFotoWrap"><h4>Фото работы</h4><div class="thumbs" id="sThumbs"></div><p class="cap" id="sCap"></p></div>
+        <div class="sec" id="sVidsWrap" hidden><h4>Видео работы</h4><div class="vtiles" id="sVids"></div></div>
         <div class="sec" id="sStoryWrap"><h4>Рассказ мастера</h4><p class="story" id="sStory"></p></div>
         <div class="sec" id="sSpecWrap"><h4>О работе</h4><dl class="spec" id="sSpec"></dl></div>
         <div class="sec" id="sSolWrap"><h4>Что придумали</h4><ul class="sol" id="sSol"></ul></div>

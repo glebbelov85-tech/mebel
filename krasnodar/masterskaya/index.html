@@ -168,6 +168,18 @@ h2{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.6vw,30px);lin
 .m .pt{position:absolute;left:6px;bottom:6px;min-height:32px;padding:0 10px;background:rgba(20,20,19,.82);color:#fff;font-weight:500;font-size:10px;letter-spacing:.12em;text-transform:uppercase;border:1px solid rgba(255,255,255,.25)}
 .m.del img{opacity:.3;filter:grayscale(1)}
 .m.del .st{bottom:44px;background:none}
+/* видео ссылкой (ВК, YouTube, Rutube) */
+.m.lk{background:#1d1c1a}
+.m.lk img{position:absolute;inset:0}
+.m.lk .lk-pl{position:absolute;z-index:1;background:rgba(20,20,19,.35);left:50%;top:46%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.6);color:#fff}
+.m.lk .lk-pl svg{width:16px;height:16px;margin-left:2px}
+.m.lk.del .lk-pl{opacity:.3}
+.lnk{margin-top:14px}
+.lnk-r{display:flex;gap:8px}
+.lnk-r input{flex:1;min-width:0}
+.lnk small{display:block;margin-top:6px;font-size:12.5px;line-height:1.4;color:var(--muted);font-weight:300}
+.lnk small.ok{color:var(--ok);font-weight:500}
+.lnk small.bad{color:var(--err)}
 .m .st~.pt{bottom:6px}
 /* окно точек на фото */
 html.pe-on,html.pe-on body{overflow:hidden}

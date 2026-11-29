@@ -328,16 +328,16 @@
     return h;
   }
   function stars(n) { n = Math.max(0, Math.min(5, Math.round(+n || 0))); return n ? new Array(n + 1).join("★") + '<span style="opacity:.25">' + new Array(6 - n).join("★") + "</span>" : ""; }
-  // отзыв: текст, имя, откуда узнал(а), фото и видео готовой мебели (o.foto [{src}], o.video [{fajl, oblozhka}]),
+  // отзыв: текст, имя, откуда узнал(а), фото и видео готовой мебели (o.foto [{src}], o.video [{fajl, oblozhka} или {ssylka}]),
   // ответ мастера (o.otvet). Кнопка "Оставить отзыв" - если на странице есть форма (dizajn2/otzyv-forma.js, window.KrOtzyv).
   function pOtzyvy() {
     var L = (D.otzyvy || []).filter(function (o) { return o && o.tekst; }), F = !!window.KrOtzyv;
     var add = F ? '<div class="potz-add"><button type="button" class="btn main" data-otz-new>Оставить отзыв</button></div>' : "";
     if (!L.length) return (F ? '<div class="pempty"><b>Отзывов пока нет</b>Будьте первым: расскажите, как вам мебель, и приложите фото.</div>' : '<div class="pempty"><b>Отзывов пока нет</b>Они появятся здесь после первых заказов: мастер даёт клиенту ссылку с кодом заказа, и клиент пишет отзыв сам.</div>') + add;
     var h = add + L.map(function (o) {
-      var w = BYID[o.rabota], fs = (o.foto || []).filter(function (f) { return f && f.src; }), vs = (o.video || []).filter(function (v) { return v && v.fajl; });
+      var w = BYID[o.rabota], fs = (o.foto || []).filter(function (f) { return f && f.src; }), vs = (o.video || []).filter(function (v) { return v && (v.fajl || embedOf(v.ssylka)); });
       var med = fs.length || vs.length ? '<div class="potz-m">' + fs.map(function (f) { var u = srcOf(f); return '<a href="' + esc(u) + '" target="_blank" rel="noopener" data-otz-ph><img src="' + esc(u) + '" alt="Фото от клиента" loading="lazy" decoding="async"></a>'; }).join("") +
-        vs.map(function (v) { return '<video src="' + esc(srcOf({ src: v.fajl })) + '"' + (v.oblozhka ? ' poster="' + esc(srcOf({ src: v.oblozhka })) + '"' : "") + ' controls playsinline preload="none"></video>'; }).join("") + "</div>" : "";
+        vs.map(function (v) { return v.fajl ? '<video src="' + esc(srcOf({ src: v.fajl })) + '"' + (v.oblozhka ? ' poster="' + esc(srcOf({ src: v.oblozhka })) + '"' : "") + ' controls playsinline preload="none"></video>' : vidTile({ ssylka: v.ssylka, nazvanie: "Видео от клиента" }); }).join("") + "</div>" : "";
       return '<div class="prev">' + (o.ocenka ? '<div class="st" aria-label="Оценка ' + esc(o.ocenka) + ' из 5">' + stars(o.ocenka) + "</div>" : "") + "<p>" + esc(o.tekst) + "</p>" + med + '<div class="by"><b>' + esc(o.imya || "Клиент") + "</b>" +
         (o.data ? "<span>" + esc(day(o.data)) + "</span>" : "") + (o.otkuda ? "<span>" + esc(o.otkuda) + "</span>" : "") + (o.kod ? '<span class="ok">✓ заказ подтверждён</span>' : "") +
         (w ? '<button type="button" class="go" data-w="' + esc(w.id) + '">Смотреть работу →</button>' : "") + "</div>" +
@@ -454,14 +454,27 @@
 
   // ---------- видео под домом (лента как рилс) ----------
   // D.video: [{ nazvanie, ssylka (ВК, YouTube, Rutube), oblozhka ("foto/..."), rabota, fajl ("video/....mp4" - маленький файл рядом с сайтом) }]
+  // Ссылка на ролик (ВК, YouTube, Rutube, Одноклассники) -> адрес встроенного плеера. vert - вертикальный ролик (shorts, клипы),
+  // thumb - картинка-превью (есть только у YouTube). Ссылку можно вставить вместе с текстом "Поделиться" - адрес найдётся сам.
   function embedOf(u) {
-    u = String(u || "").trim(); var m;
-    if ((m = /(?:youtube\.com\/(?:shorts\/|watch\?(?:.*&)?v=|embed\/)|youtu\.be\/)([\w-]{6,})/.exec(u))) return { src: "https://www.youtube-nocookie.com/embed/" + m[1] + "?autoplay=1&playsinline=1&rel=0", site: "YouTube" };
-    if ((m = /rutube\.ru\/(?:video|shorts|play\/embed)\/([\w]{10,})/.exec(u))) return { src: "https://rutube.ru/play/embed/" + m[1] + "?autoplay=1", site: "Rutube" };
-    if ((m = /(?:vk\.com|vk\.ru|vkvideo\.ru)\/.*?(?:video|clip)(-?\d+)_(\d+)/.exec(u))) return { src: "https://vk.com/video_ext.php?oid=" + m[1] + "&id=" + m[2] + "&hd=2&autoplay=1", site: "ВК" };
+    u = String(u || "").trim(); var m = /https?:\/\/\S+/.exec(u); if (m) u = m[0];
+    if ((m = /(?:youtube\.com\/(shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u))) return { src: "https://www.youtube-nocookie.com/embed/" + m[2] + "?autoplay=1&playsinline=1&rel=0", site: "YouTube", vert: m[1] === "shorts/", thumb: "https://i.ytimg.com/vi/" + m[2] + "/hqdefault.jpg" };
+    if ((m = /rutube\.ru\/(video|shorts|play\/embed)\/([\w]{10,})/.exec(u))) return { src: "https://rutube.ru/play/embed/" + m[2] + "?autoplay=1", site: "Rutube", vert: m[1] === "shorts" };
+    if ((m = /(?:vk\.com|vk\.ru|vkvideo\.ru)\/.*?(video|clip)(-?\d+)_(\d+)/.exec(u))) return { src: "https://vk.com/video_ext.php?oid=" + m[2] + "&id=" + m[3] + "&hd=2&autoplay=1", site: "ВК", vert: m[1] === "clip" };
     if ((m = /video_ext\.php\?(.+)/.exec(u))) return { src: "https://vk.com/video_ext.php?" + m[1], site: "ВК" };
+    if ((m = /ok\.ru\/(?:video|videoembed|live)\/(\d+)/.exec(u))) return { src: "https://ok.ru/videoembed/" + m[1] + "?autoplay=1", site: "Одноклассники" };
     return null;
   }
+  function linkOf(u) { var m = /https?:\/\/\S+/.exec(String(u || "")); return m ? m[0] : ""; }
+  // плитка ролика для отзывов и карточки работы: нажатие открывает плеер (playVideo)
+  var PV = [];
+  function vidTile(v, cls) {
+    var e = v.fajl ? null : embedOf(v.ssylka); if (!v.fajl && !e) return "";
+    var po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : v.rabota && BYID[v.rabota] ? cover(BYID[v.rabota]) : "";
+    PV.push(v);
+    return '<button type="button" class="vtile' + (cls ? " " + cls : "") + '" data-pv="' + (PV.length - 1) + '" aria-label="Смотреть видео' + (e ? " (" + esc(e.site) + ")" : "") + '"' + (po ? ' style="background-image:url(&quot;' + esc(po) + '&quot;)"' : "") + '><span class="pl">' + PLAY + "</span>" + (e ? "<small>" + esc(e.site) + "</small>" : "") + "</button>";
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-pv]"); if (b) { e.preventDefault(); e.stopPropagation(); playVideo(PV[+b.getAttribute("data-pv")]); } }, true);
   var VIDS = [];
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   function renderReels() {
@@ -478,8 +491,7 @@
     } else {
       $("reelsSub").textContent = "Короткие видео: нажмите, чтобы посмотреть.";
       row.innerHTML = VIDS.map(function (v, i) {
-        var w = BYID[v.rabota], po = v.oblozhka ? srcOf({ src: v.oblozhka }) : w ? cover(w) : "";
-        var e = embedOf(v.ssylka);
+        var w = BYID[v.rabota], e = v.fajl ? null : embedOf(v.ssylka), po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : w ? cover(w) : "";
         return '<button type="button" class="reel" data-v="' + i + '" style="--i:' + Math.min(i, 8) + (po ? ";background-image:url(&quot;" + esc(po) + "&quot;)" : "") + '"><span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(v.nazvanie || "Видео") + "</b><span>" + esc(w ? w._k.nazvanie : e ? e.site : "") + "</span></span></button>";
       }).join("");
     }
@@ -490,16 +502,22 @@
   }
   $("reelRow").addEventListener("click", function (e) { var b = e.target.closest("[data-v]"); if (b) openVideo(+b.getAttribute("data-v")); });
   var VID = false;
-  function openVideo(i) {
-    var v = VIDS[i]; if (!v) return;
-    if (BACKING) { AFTER = function () { openVideo(i); }; return; }
-    var e = embedOf(v.ssylka), f = $("vpFrame");
-    if (v.fajl) f.innerHTML = '<video src="' + esc(srcOf({ src: v.fajl })) + '" controls autoplay playsinline' + (v.oblozhka ? ' poster="' + esc(srcOf({ src: v.oblozhka })) + '"' : "") + "></video>";
-    else f.innerHTML = '<iframe src="' + esc(e.src) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + esc(v.nazvanie || "Видео") + '"></iframe>';
+  function openVideo(i) { playVideo(VIDS[i]); }
+  function playVideo(v) {
+    if (!v) return;
+    if (BACKING) { AFTER = function () { playVideo(v); }; return; }
+    var e = v.fajl ? null : embedOf(v.ssylka), f = $("vpFrame"), ln = linkOf(v.ssylka);
+    if (!v.fajl && !e) return;
+    // окно плеера: вертикальное 9:16 (клипы, shorts, ролики с телефона) или широкое 16:9 (обычные видео ВК, YouTube, Rutube)
+    f.classList.toggle("wide", v.fajl ? +v.w > +v.h : !e.vert);
+    if (v.fajl) {
+      f.innerHTML = '<video src="' + esc(srcOf({ src: v.fajl })) + '" controls autoplay playsinline' + (v.oblozhka ? ' poster="' + esc(srcOf({ src: v.oblozhka })) + '"' : "") + "></video>";
+      var vv = f.querySelector("video"); vv.onloadedmetadata = function () { if (vv.videoWidth && vv.videoHeight) f.classList.toggle("wide", vv.videoWidth > vv.videoHeight); };
+    } else f.innerHTML = '<iframe src="' + esc(e.src) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + esc(v.nazvanie || "Видео") + '"></iframe>';
     $("vpT").textContent = v.nazvanie || "";
-    var a = $("vpOpen"); a.hidden = !v.ssylka; if (v.ssylka) { a.href = v.ssylka; a.textContent = "Открыть в " + (e ? e.site : "браузере"); }
+    var a = $("vpOpen"); a.hidden = !ln; if (ln) { a.href = ln; a.textContent = "Открыть в " + (e ? e.site : "браузере"); }
     var p = $("vplayer"); p.classList.add("on"); p.removeAttribute("aria-hidden");
-    if (!VID) history.pushState({ vp: 0, vid: 1 }, "", location.href);
+    if (!VID) history.pushState({ vp: history.state && typeof history.state.vp === "number" ? history.state.vp : 0, vid: 1 }, "", location.href);
     VID = true;
     setTimeout(function () { $("vpX").focus({ preventScroll: true }); }, 50);
   }
@@ -1276,6 +1294,11 @@
     $("sSpec").innerHTML = sp.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join(""); $("sSpecWrap").hidden = !sp.length;
     var rs = w.resheniya || [];
     $("sSol").innerHTML = rs.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join(""); $("sSolWrap").hidden = !rs.length;
+    // видео этой работы (файлы и ссылки на ВК, YouTube, Rutube): плитки, нажатие - плеер
+    WV = (D.video || []).filter(function (v) { return v && v.rabota === w.id && (v.fajl || embedOf(v.ssylka)); });
+    $("sVids").innerHTML = WV.map(function (v) { return vidTile(v); }).join(""); $("sVidsWrap").hidden = !WV.length;
+    // кнопка "Видео" рядом со стрелками - чтобы ролик было видно сразу, без раскрытия описания
+    $("wVid").hidden = !WV.length; $("wVidT").textContent = WV.length > 1 ? "Видео · " + WV.length : "Видео";
     var ov = otzyvy(w);
     $("sRevWrap").hidden = !ov.length;
     $("sRev").innerHTML = ov.map(function (o) {
@@ -1292,6 +1315,12 @@
     if (!any && sheetMode === "open") setSheet("compact", true);
     measureSheet();
   }
+  var WV = [];
+  $("wVid").onclick = function () {
+    if (WV.length === 1) { playVideo(WV[0]); return; }
+    if (sheetMode !== "open") setSheet("open");
+    setTimeout(function () { $("sVidsWrap").scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" }); }, T(350));
+  };
   // высота компактной панели на телефоне: под неё не заходит фото и над ней стоят кнопки
   var sheetH = 150;
   function measureSheet() {
@@ -1720,7 +1749,7 @@
     var t, o = {}, es = e.state || {};
     if (BACKING) { BACKING = false; var af = AFTER; AFTER = null; if (af) af(); return; }
     // видео и разделы поверх дома: шаг назад их закрывает, шаг вперёд - открывает раздел снова
-    if (VID && !es.vid) { closeVideo(true); if (!PENDING && cur === "home" && !es.pn && !PN) return; }
+    if (VID && !es.vid) { closeVideo(true); if (!PENDING && cur === "home" && (es.pn ? PN === es.pn : !PN)) return; } // видео поверх раздела - раздел остаётся как был
     if (PN && !es.pn) { closePanel(true); if (!PENDING && cur === "home") return; }
     if (es.pn && !PENDING && cur === "home") { openPanel(es.pn, true); return; }
     if (es.vid && !VID) { history.back(); return; }
