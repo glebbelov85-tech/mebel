@@ -274,6 +274,8 @@ def main():
     shutil.copytree(os.path.join(HERE, "vitriny"), os.path.join(OUT, "vitriny"))
     # Раздел "Инструменты мастера" (2026-11-23): Конструктор и Блокнот мастера
     shutil.copytree(os.path.join(HERE, "instrumenty"), os.path.join(OUT, "instrumenty"))
+    # Эскиз-Мастер (2026-11-30): демо для дизайнера + 12 вопросов, отдельная страница без полосы сайта
+    shutil.copytree(os.path.join(HERE, "eskiz"), os.path.join(OUT, "eskiz"))
     # Набор стилей "Витрина" (2026-11-30): стиль витрины отдельно, для других проектов + архив для скачивания
     stil_nabor()
     # Закрытая витрина для Краснодара: страница входа по пин-коду + зашифрованные данные и фото (enc/).
