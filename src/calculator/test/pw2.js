@@ -1,5 +1,5 @@
 const {open,OUT,chromium}=require('./pw.js'); const fs=require('fs');
-const MO=require('/mnt/project-files/order-format/mebel-order.js');
+const MO=require(__dirname+'/../../order-format/mebel-order.js');
 const XLSX=require('/tmp/claude-0/-home-user/77058368-1894-5923-a618-faca5e9284bc/scratchpad/w/libs/e965-xlsx-0.20.3/package/xlsx.js');
 (async()=>{
   const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
@@ -65,7 +65,7 @@ const XLSX=require('/tmp/claude-0/-home-user/77058368-1894-5923-a618-faca5e9284b
   await page.click('[data-mode=lib]'); await page.screenshot({path:OUT+'/lib.png',fullPage:true});
   console.log('ERRORS',errs); await page.context().close();
   // --- 5. migration from old version
-  const old=JSON.parse(fs.readFileSync('/mnt/project-files/order-format/examples/staryj-raschet-kalkulyatora.json','utf8'));
+  const old=JSON.parse(fs.readFileSync(__dirname+'/../../order-format/examples/staryj-raschet-kalkulyatora.json','utf8'));
   const st=old.state||old; console.log('old keys',Object.keys(st).slice(0,8), st.mode);
   ({page,errs}=await open(browser,{ls:{kupe_current:JSON.stringify(st),kupe_prices:JSON.stringify({ldsp:25000,fac_film:23000}),kupe_saved:JSON.stringify([{name:"Тест",date:"01.11.2026",total:1000,state:st}])}}));
   console.log('migrated',await page.evaluate(()=>[S.mode,S.v,P.ldsp16,P.mdf,savedList().length,$("total").textContent]),'ERR',errs);

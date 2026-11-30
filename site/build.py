@@ -4,8 +4,7 @@
     python3 build.py [ПАПКА_ВЫВОДА] [--project ПАПКА_ПРОЕКТА]
 
 ПАПКА_ПРОЕКТА - где лежат инструменты (calculator/, configurator/, kp-dogovor/, raskroy/,
-uchet-zakazov/, order-format/). По умолчанию /mnt/project-files, а если её нет - папка src/
-рядом с этим файлом (так сборка работает и из клона репозитория).
+uchet-zakazov/, order-format/). По умолчанию - папка src/ репозитория (рабочая версия).
 
 Что делает: собирает каждый инструмент его же способом, кладёт в свою папку сайта и
 добавляет общую полоску сайта (shared/site.js, site.css) и адаптер из adapters/ -
@@ -19,7 +18,8 @@ PROJECT = None
 if "--project" in args:
     i = args.index("--project"); PROJECT = args[i + 1]; del args[i:i + 2]
 if not PROJECT:
-    PROJECT = "/mnt/project-files" if os.path.isdir("/mnt/project-files/order-format") else os.path.join(HERE, "src")
+    # 2026-11-30: всегда src/ рядом с этим файлом. Копии в /mnt/project-files устарели и убраны в архив.
+    PROJECT = os.path.join(os.path.dirname(HERE), "src")
 OUT = os.path.abspath(args[0]) if args else os.path.join(HERE, "dist")
 
 
