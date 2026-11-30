@@ -163,11 +163,11 @@
     return "";
   }
   function videoOk() { var c = document.createElement("canvas"); return !!(c.captureStream && recMime()); }
-  // Размер сайта (2026-11-29, решение Александра): видео на сайт файлом - только короткие ролики до 20 секунд (VID_SEK),
-  // со знаком до 1280 px и ~2,3 Мбит/с - это 5-6 МБ. Всё длиннее мастер выкладывает в ВК, YouTube или Rutube и добавляет
+  // Размер сайта (2026-11-29, решение Александра): видео на сайт файлом - только короткие ролики до 30 секунд (VID_SEK, 30 с с 2026-11-30),
+  // со знаком до 1280 px и ~2,3 Мбит/с - не больше 8-9 МБ. Всё длиннее мастер выкладывает в ВК, YouTube или Rutube и добавляет
   // ссылкой (vidLink ниже) - на сайте ролик открывается во встроенном плеере, место на GitHub не тратится.
   // Больше VID_MAX файл не публикуется (старый черновик с длинным роликом - подсказка про ссылку).
-  var VID_SEK = { rabota: 20, otzyv: 20 }, VID_MAX = 12;
+  var VID_SEK = { rabota: 30, otzyv: 30 }, VID_MAX = 12;
   function addVideo(file, list, card, kind) {
     var maxS = VID_SEK[kind] || VID_SEK.rabota;
     if (!videoOk()) { toast("Этот браузер не умеет записывать видео со знаком. Откройте Мастерскую в Chrome или Safari 15+", 5000); return Promise.resolve(); }
@@ -479,7 +479,7 @@
   function vLenta() {
     var opts = (D.raboty || []).map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.nazvanie) + "</option>"; }).join("");
     var SL = window.KR_SLOJ || {}, hid = (SL.skryt || []).filter(function (id) { return !workById(id); });
-    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото с телефона - водяной знак впечатается сам. Видео выкладывайте в ВК, YouTube или Rutube и добавляйте кнопкой «Ссылка на видео»: на сайте оно откроется прямо в карточке работы. Файлом можно добавить только короткий ролик до 20 секунд.</p>' +
+    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото с телефона - водяной знак впечатается сам. Видео выкладывайте в ВК, YouTube или Rutube и добавляйте кнопкой «Ссылка на видео»: на сайте оно откроется прямо в карточке работы. Файлом можно добавить только короткий ролик до 30 секунд.</p>' +
       (videoOk() ? "" : '<p class="note">Этот браузер не умеет записывать видео со знаком - фото добавляются как обычно. Для видео откройте Мастерскую в <b>Chrome</b> или <b>Safari 15+</b>.</p>') +
       '<div class="eyebrow">Новые работы</div><div id="nw">' + S.novye.map(function (w, i) { return workCard(w, true, i); }).join("") + "</div>" +
       '<div class="btns"><button type="button" class="btn" id="addW">Новая работа</button></div>' +
@@ -738,7 +738,7 @@
   function vOtzyvy() {
     var L = otzList();
     var h = '<section role="tabpanel"><h1>Отзывы</h1><p class="lead">Клиент пишет отзыв на сайте - он приходит вам в WhatsApp. Перепечатывать ничего не нужно:</p>' +
-      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото из чата сохраните в галерею и добавьте кнопкой «Добавить фото» в карточке отзыва. Видео от клиента выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео» (файлом - только ролик до 20 секунд).</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
+      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото из чата сохраните в галерею и добавьте кнопкой «Добавить фото» в карточке отзыва. Видео от клиента выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео» (файлом - только ролик до 30 секунд).</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
       '<div class="eyebrow">Новый отзыв</div><div class="card"><div class="f"><label for="oPaste">Сообщение из WhatsApp</label><textarea id="oPaste" rows="4" placeholder="Нажмите на сообщение в WhatsApp - «Копировать» - и вставьте сюда"></textarea></div>' +
       '<div class="btns">' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn" id="oClip">Вставить из WhatsApp</button>' : "") + '<button type="button" class="btn' + (navigator.clipboard && navigator.clipboard.readText ? " l" : "") + '" id="oParse">Разобрать и добавить</button><button type="button" class="btn l" id="oNew">Написать вручную</button></div></div>' +
       '<div class="eyebrow">Отзывы на сайте' + (L.length ? " · " + L.length : "") + '</div>' +
@@ -1376,7 +1376,7 @@
       return get(id).then(function (b) {
         if (!b) throw new Error("Файл пропал из черновика - добавьте его заново");
         if (!b.size) return "";
-        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (файлом до " + VID_MAX + " МБ, это ролик до 20 секунд). Уберите его, выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео»");
+        if (b.size > MAX) throw new Error("Видео " + Math.round(b.size / 1048576) + " МБ - слишком большое для сайта (файлом до " + VID_MAX + " МБ, это ролик до 30 секунд). Уберите его, выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео»");
         iF++; busy("Публикую", "Шифрую файлы: " + iF + " из " + nF, .05 + .25 * iF / Math.max(1, nF));
         return b.arrayBuffer();
       }).then(function (ab) {
