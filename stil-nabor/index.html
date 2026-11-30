@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru" class="v-wait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121211">
+<meta name="robots" content="noindex">
+<title>Набор стилей "Витрина"</title>
+<link rel="stylesheet" href="css/shrifty.css">
+<link rel="stylesheet" href="css/vitrina.css">
+<link rel="stylesheet" href="css/temy.css">
+<link rel="stylesheet" href="css/dvizhenie.css">
+<script>
+  // выбранные тема и шрифт запоминаются, чтобы шаблоны открывались в том же виде
+  try { var s = JSON.parse(localStorage.getItem("v-nabor") || "{}"); if (s.t && s.t !== "kino") document.documentElement.setAttribute("data-tema", s.t); if (s.s && s.s !== "klassika") document.documentElement.setAttribute("data-shrift", s.s); } catch (e) {}
+</script>
+<script src="js/vitrina.js" defer></script>
+<style>
+  body{background:var(--bg)}
+  .sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 24px;margin-bottom:clamp(24px,4vh,40px)}
+  .sec-h .v-h2{margin:0}
+  .note{font-size:14.5px;line-height:1.6;color:var(--muted);max-width:62ch;margin:0 0 26px}
+  /* настройка вида */
+  .pick{display:grid;gap:22px}
+  .pick .v-seg button{min-height:44px}
+  /* цвета */
+  .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;border-top:1px solid var(--line)}
+  .sw div{padding:14px 14px 16px 0;border-bottom:1px solid var(--line)}
+  .sw i{display:block;height:54px;margin-bottom:10px;border:1px solid var(--line)}
+  .sw b{display:block;font:500 10.5px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+  .sw code{font:400 12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--muted)}
+  .sw small{display:block;font-size:12px;color:var(--faint);margin-top:2px}
+  /* шрифты */
+  .ts>div{display:grid;grid-template-columns:150px 1fr;gap:6px 22px;align-items:baseline;padding:16px 0;border-top:1px solid var(--line)}
+  .ts>div>span{font:500 10px/1.4 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--faint)}
+  @media (max-width:640px){.ts>div{grid-template-columns:minmax(0,1fr)}}
+  .ts>div>*{min-width:0}
+  .ts>div{overflow:hidden}
+  /* элементы */
+  .demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(18px,2.4vw,32px)}
+  .demo>div{border-top:1px solid var(--line);padding-top:16px}
+  .demo h3{margin:0 0 16px;font:500 10.5px/1.4 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+  .icons span{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;font:400 10px/1 ui-monospace,Menlo,monospace;color:var(--faint)}
+  .icons svg{width:20px;height:20px;color:var(--ink)}
+  /* движение */
+  .mv{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:clamp(18px,2.4vw,32px)}
+  .mv>div{border-top:1px solid var(--line);padding-top:16px}
+  .mv .stage{position:relative;height:150px;display:grid;place-items:center;background:var(--card);overflow:hidden;margin-bottom:12px;text-align:center;padding:0 12px}
+  .mv .stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .mv p{margin:4px 0 12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  .mv .wait-line{width:120px;height:1px;background:linear-gradient(90deg,transparent,currentColor,transparent) no-repeat 0 0/40% 100%,rgba(128,128,128,.25);animation:v-load 1.2s ease-in-out infinite}
+  .mv .mrings{transform:scale(.7)}
+  /* шаблоны */
+  .tpl .v-ph{aspect-ratio:16/10}
+  pre{margin:0;padding:18px;background:var(--bg2);border:1px solid var(--line);overflow:auto;font:400 12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap}
+  .steps{counter-reset:s;list-style:none;margin:0;padding:0}
+  .steps li{counter-increment:s;position:relative;padding:18px 0 20px 52px;border-top:1px solid var(--line)}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:12px;font-family:var(--serif);font-size:30px;line-height:1;color:var(--muted)}
+  .steps b{display:block;font-weight:500;margin-bottom:4px}
+  .steps p{margin:0;font-size:14.5px;line-height:1.6;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="v-head v-solid">
+  <div class="v-head-in">
+    <a class="v-brand" href="#top"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9"><use href="#i-mark"/></svg></i><b class="v-name" data-t="Витрина">Витрина</b></a>
+    <nav class="v-tabs" aria-label="Разделы"><a href="#cveta">Цвета</a><a href="#shrifty">Шрифты</a><a href="#elementy">Элементы</a><a href="#dvizhenie">Движение</a><a href="#shablony">Шаблоны</a><a href="#kak">Как применить</a></nav>
+    <button class="v-burger" type="button" aria-label="Меню" data-v-menu="menu"><i></i></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="v-wide" style="padding-top:clamp(36px,9vh,110px);padding-bottom:clamp(36px,7vh,80px)">
+    <span class="v-eye" data-v-chars="0.2">Набор стилей для любых проектов</span>
+    <h1 class="v-h1 v-big" data-v-words="0.6">Стиль витрины одним набором</h1>
+    <p class="v-lead v-after" style="--t0:1.5s;max-width:560px">Всё, что делали для клиентской витрины: цвета, шрифты, кнопки, меню, заставка, видео-фон, появление при прокрутке. Шесть цветовых тем и восемь пар шрифтов. Подключается тремя строками.</p>
+    <div class="v-acts v-after" style="--t0:1.8s">
+      <a class="v-ln" href="#shablony">Смотреть шаблоны</a>
+      <a class="v-ln" href="stil-nabor.zip" download>Скачать набор</a>
+      <a class="v-ln" href="#kak">Как применить</a>
+    </div>
+  </section>
+
+  <section class="v-sec" id="vid">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2">Настроить вид</h2><span class="v-cap">Выбор запомнится и в шаблонах</span></div>
+      <div class="pick">
+        <div class="v-field"><span>Цветовая тема</span>
+          <div class="v-seg" id="pTema" role="group" aria-label="Тема">
+            <button type="button" value="kino">Кино</button><button type="button" value="bumaga">Бумага</button><button type="button" value="grafit">Графит</button><button type="button" value="liniya">Линия</button><button type="button" value="vecher">Вечер</button><button type="button" value="utro">Утро</button>
+          </div>
+          <small class="v-hint" id="pTemaO"></small>
+        </div>
+        <div class="v-field"><span>Пара шрифтов</span>
+          <div class="v-seg" id="pShrift" role="group" aria-label="Шрифты">
+            <button type="button" value="klassika">Классика</button><button type="button" value="tonkaya">Тонкая</button><button type="button" value="arhitektura">Архитектура</button><button type="button" value="moda">Мода</button><button type="button" value="zhurnal">Журнал</button><button type="button" value="kniga">Книга</button><button type="button" value="strogij">Строгий</button><button type="button" value="sovremennyj">Современный</button>
+          </div>
+          <small class="v-hint" id="pShriftO"></small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v-sec" id="cveta">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Цвета</h2><span class="v-cap">Переменные из css/vitrina.css</span></div>
+      <p class="note">Ярких цветов нет. Главный "акцент" - сам светлый текст. Линии и рамки поверх фото и видео - светлые с прозрачностью, а не серые.</p>
+      <div class="sw" id="sw"></div>
+    </div>
+  </section>
+
+  <section class="v-sec" id="shrifty">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Шрифты</h2><span class="v-cap" id="tsName">Классика</span></div>
+      <p class="note">Крупное - антиквой и обычными буквами. Мелкое - гротеском, прописными и с широкой разрядкой. Средних жирных заголовков нет. Все шрифты с кириллицей, свободная лицензия, лежат в наборе.</p>
+      <div class="ts">
+        <div><span>Название, заставка</span><b class="v-zs-name" style="opacity:1;font-size:clamp(34px,5.4vw,64px)">Студия Норд</b></div>
+        <div><span>Заголовок экрана</span><p class="v-h1" style="margin:0">Мебель, которая держит форму</p></div>
+        <div><span>Заголовок раздела</span><p class="v-h2" style="margin:0">Последние проекты</p></div>
+        <div><span>Цифра</span><p class="v-stats" style="margin:0;display:block"><b style="margin:0">640</b></p></div>
+        <div><span>Цитата</span><p class="v-quote" style="font-size:clamp(18px,1.8vw,24px)">"Всё ровно до миллиметра."</p></div>
+        <div><span>Большой абзац</span><p class="v-about" style="font-size:clamp(17px,1.6vw,22px)">Приезжаем на замер, показываем проект и называем цену сразу.</p></div>
+        <div><span>Основной текст</span><p class="v-text" style="margin:0">Делаем по размерам вашей комнаты. Замер, проект и сборка - одна команда, один договор.</p></div>
+        <div><span>Надзаголовок</span><span class="v-eye" style="margin:0">Кухни, шкафы, гардеробные</span></div>
+        <div><span>Кнопка</span><span class="v-btn v-sm" style="justify-self:start">Написать</span></div>
+        <div><span>Пункт меню</span><span style="font:300 13px/1 var(--sans);letter-spacing:.34em;text-transform:uppercase">Работы</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v-sec" id="elementy">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Элементы</h2><span class="v-cap">Всё прямоугольное, без теней</span></div>
+      <div class="demo">
+        <div><h3>Кнопки</h3>
+          <div class="row"><button class="v-btn v-main" type="button">Главная</button><button class="v-btn v-frame" type="button">Рамка</button><button class="v-btn" type="button">Тихая</button></div>
+          <div class="row" style="margin-top:12px"><button class="v-btn v-soft" type="button">Обсудить такую же</button><button class="v-btn v-sm" type="button">Маленькая</button></div>
+          <p class="v-small" style="margin:12px 0 0">Одна главная кнопка на экране. При наведении кнопка не прыгает - меняется только рамка или заливка.</p>
+        </div>
+        <div><h3>Линии вместо значков</h3>
+          <div class="row" style="gap:22px"><a class="v-ln" href="#elementy">Линия и слово</a><button class="v-burger" type="button" aria-label="Пример: меню" style="margin:0" onclick="Vitrina.menu.open('menu')"><i></i></button><button class="v-close" type="button" aria-label="Пример: закрыть" id="demoClose"></button></div>
+          <div class="row" style="margin-top:14px;gap:22px"><a class="v-ul" href="#elementy" style="font:500 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase">Подчёркивание</a><span class="v-sub" style="margin:0">Подпись</span></div>
+          <p class="v-small" style="margin:12px 0 0">Меню - две полоски, закрыть - стрелка вправо, ссылки - черта перед словом.</p>
+        </div>
+        <div><h3>Мессенджеры</h3>
+          <div class="v-tiles"><a class="v-tile v-main" href="#elementy"><svg class="v-i"><use href="#i-wa"/></svg>WhatsApp</a><a class="v-tile" href="#elementy"><svg class="v-i"><use href="#i-tg"/></svg>Telegram</a><a class="v-tile" href="#elementy"><svg class="v-i"><use href="#i-vk"/></svg>ВК</a><a class="v-tile" href="#elementy"><svg class="v-i"><use href="#i-max"/></svg>Max</a></div>
+          <div class="row" style="margin-top:12px"><button class="v-ic" type="button" aria-label="На весь экран"><svg class="v-i"><use href="#i-full"/></svg></button><button class="v-ic" type="button" aria-label="Назад"><svg class="v-i"><use href="#i-left"/></svg></button><button class="v-ic" type="button" aria-label="Дальше"><svg class="v-i"><use href="#i-right"/></svg></button></div>
+        </div>
+        <div><h3>Значки (контур 1.5, цвет текста)</h3><div class="icons" id="icons"></div></div>
+        <div><h3>Цифры</h3>
+          <div class="v-stats"><div><b data-v-count="12">12</b>лет</div><div><b data-v-count="640">640</b>проектов</div></div>
+        </div>
+        <div><h3>Список</h3>
+          <ul class="v-list"><li><b>Замер и проект</b><p>Через два дня - проект с ценой.</p></li><li><b>Сборка</b><p>Один день, без пыли.</p></li></ul>
+        </div>
+        <div><h3>Поля</h3>
+          <label class="v-field"><span>Имя</span><input class="v-in" placeholder="Как к вам обращаться"></label>
+          <label class="v-field"><span>Комната</span><select class="v-in"><option>Кухня</option><option>Спальня</option></select></label>
+          <label class="v-check"><input type="checkbox" checked> Перезвонить</label>
+        </div>
+        <div><h3>Главное поле и переключатель</h3>
+          <input class="v-pin" placeholder="······" aria-label="Код" inputmode="numeric">
+          <div class="v-seg" style="margin-top:22px"><button type="button" aria-pressed="true">День</button><button type="button" aria-pressed="false">Неделя</button><button type="button" aria-pressed="false">Месяц</button></div>
+          <div class="row" style="margin-top:18px"><span class="v-tag v-on">В работе</span><span class="v-tag v-ok">Готово</span><span class="v-tag v-err">Ошибка</span></div>
+        </div>
+        <div><h3>Описание</h3>
+          <dl class="v-dl"><dt>Материал</dt><dd>Дуб, масло</dd><dt>Размер</dt><dd>3200 x 2700 мм</dd><dt>Срок</dt><dd>21 день</dd></dl>
+          <blockquote class="v-quote" style="font-size:20px;margin-top:22px">"Через год ни одна дверца не просела."</blockquote>
+        </div>
+      </div>
+      <h3 class="v-cap" style="margin:clamp(40px,7vh,72px) 0 18px">Карточки работ: фото открывается шторкой при прокрутке</h3>
+      <div class="v-grid">
+        <a class="v-card v-rv" href="shablony/galereya.html"><div class="v-ph"><img src="media/foto-1.jpg" alt="" loading="lazy"></div><span class="v-cap">Гостиная</span><span class="v-t">Стеллаж во всю стену</span></a>
+        <a class="v-card v-rv" href="shablony/galereya.html"><div class="v-ph"><img src="media/foto-4.jpg" alt="" loading="lazy"></div><span class="v-cap">Кухня</span><span class="v-t">Кухня с островом</span></a>
+        <a class="v-card v-rv" href="shablony/galereya.html"><div class="v-ph"><img src="media/foto-3.jpg" alt="" loading="lazy"></div><span class="v-cap">Спальня</span><span class="v-t">Гардероб с подсветкой</span></a>
+        <a class="v-card v-rv" href="shablony/galereya.html"><div class="v-ph"><img src="media/foto-9.jpg" alt="" loading="lazy"></div><span class="v-cap">Терраса</span><span class="v-t">Летняя кухня</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="v-sec" id="dvizhenie">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Движение</h2><span class="v-cap">Нажмите "Повторить"</span></div>
+      <p class="note">Плавно, но в меру: только сдвиг и прозрачность, 0.3-1.4 секунды. На слабом телефоне - мягкое проявление без лишнего движения, при "уменьшить движение" в системе - всё сразу.</p>
+      <div class="mv">
+        <div><div class="stage" id="mvFoto"><img src="media/foto-7.jpg" alt=""></div><b>Фото шторкой</b><p>Открывается снизу вверх и успокаивается из увеличения.</p><button class="v-ln" type="button" data-rep="foto">Повторить</button></div>
+        <div><div class="stage"><span class="v-h2" style="margin:0" id="mvWords" data-v-words="0">Слова поднимаются</span></div><b>Заголовок по словам</b><p>Каждое слово выезжает из-под маски с шагом 0.18 с.</p><button class="v-ln" type="button" data-rep="words">Повторить</button></div>
+        <div><div class="stage"><span class="v-eye" style="margin:0" id="mvChars" data-v-chars="0">Печатается по буквам</span></div><b>Надзаголовок по буквам</b><p>Буква появляется сразу, без промежуточных кадров.</p><button class="v-ln" type="button" data-rep="chars">Повторить</button></div>
+        <div><div class="stage"><b class="v-zs-name" id="mvName" data-t="Студия Норд" style="opacity:1;font-size:34px">Студия Норд</b></div><b>Вспышка названия</b><p>Все буквы подсвечиваются разом и гаснут, без бегущей полосы.</p><button class="v-ln" type="button" data-rep="name">Повторить</button></div>
+        <div><div class="stage"><div class="wait-line"></div></div><b>Ожидание</b><p>Пока грузится страница - тонкая линия с бликом вместо крутилки.</p><button class="v-ln" type="button" onclick="Vitrina.rings.on('Загружаю');setTimeout(function(){Vitrina.rings.off()},2400)">Кольца на весь экран</button></div>
+        <div><div class="stage"><button class="v-burger" type="button" aria-label="Открыть меню" onclick="Vitrina.menu.open('menu')"><i></i></button></div><b>Меню справа налево</b><p>Полоса на полэкрана, пункты выкатываются по очереди, видео за ним продолжает идти.</p><button class="v-ln" type="button" onclick="Vitrina.menu.open('menu')">Открыть меню</button></div>
+      </div>
+      <p class="note" style="margin-top:28px">Заставку с космосом, знаком и завитушками и видео-фон смотрите в шаблоне <a href="shablony/lending.html" class="v-ul" data-tpl>"Лендинг"</a>.</p>
+    </div>
+  </section>
+
+  <section class="v-sec" id="shablony">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Шаблоны страниц</h2><span class="v-cap">Открываются в выбранной теме</span></div>
+      <div class="v-grid tpl" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">
+        <a class="v-card v-rv" href="shablony/lending.html" data-tpl><div class="v-ph"><img src="skriny/lending.jpg" alt="" loading="lazy"></div><span class="v-cap">Для клиентов</span><span class="v-t">Лендинг: загрузка, заставка, видео-фон, меню, разделы</span></a>
+        <a class="v-card v-rv" href="shablony/galereya.html" data-tpl><div class="v-ph"><img src="skriny/galereya.jpg" alt="" loading="lazy"></div><span class="v-cap">Для клиентов</span><span class="v-t">Галерея работ: фильтр, просмотр на весь экран, описание</span></a>
+        <a class="v-card v-rv" href="shablony/dashboard.html" data-tpl><div class="v-ph"><img src="skriny/dashboard.jpg" alt="" loading="lazy"></div><span class="v-cap">Рабочий экран</span><span class="v-t">Дашборд: цифры, графики, таблица, заметки</span></a>
+        <a class="v-card v-rv" href="shablony/sluzhebnye.html" data-tpl><div class="v-ph"><img src="skriny/sluzhebnye.jpg" alt="" loading="lazy"></div><span class="v-cap">Для владельца</span><span class="v-t">Служебные экраны: вход по коду, настройки, окна</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="v-sec" id="kak">
+    <div class="v-wide">
+      <div class="sec-h"><h2 class="v-h2 v-rv">Как применить</h2></div>
+      <ol class="steps">
+        <li><b>Скачать набор</b><p>Архив <a class="v-ul" href="stil-nabor.zip" download>stil-nabor.zip</a>: папки css, js, fonts, шаблоны, описание стиля STIL.md и инструкция README.md.</p></li>
+        <li><b>Положить папку рядом со страницей и подключить три строки</b><p>Дальше классы v-btn, v-card, v-menu и т.д. - как в шаблонах. Тему и шрифты задают атрибуты data-tema и data-shrift.</p></li>
+        <li><b>Или отдать Claude в другом проекте</b><p>Загрузите архив (или STIL.md) в проект и напишите запрос ниже.</p></li>
+      </ol>
+      <pre style="margin-top:22px">&lt;link rel="stylesheet" href="stil-nabor/css/shrifty.css"&gt;
+&lt;link rel="stylesheet" href="stil-nabor/css/vitrina.css"&gt;
+&lt;link rel="stylesheet" href="stil-nabor/css/temy.css"&gt;
+&lt;link rel="stylesheet" href="stil-nabor/css/dvizhenie.css"&gt;
+&lt;script src="stil-nabor/js/vitrina.js" defer&gt;&lt;/script&gt;
+
+&lt;html lang="ru" data-tema="grafit" data-shrift="moda"&gt;</pre>
+      <span class="v-cap" style="margin:28px 0 12px">Запрос для Claude в другом проекте</span>
+      <pre>Сделай дизайн в стиле из набора "Витрина" (архив stil-nabor.zip, описание STIL.md). Подключи его файлы css и js, используй готовые классы v-* и шаблоны из папки shablony. Тема: kino (или grafit, bumaga, liniya, vecher, utro). Шрифты: klassika. Проверь на телефоне и на компьютере.</pre>
+    </div>
+  </section>
+</main>
+
+<footer class="v-foot"><span>Набор "Витрина", версия 1.0, 2026</span><span>Шрифты - SIL Open Font License, картинки - сгенерированы нейросетью Z-Image (Apache 2.0)</span></footer>
+
+<div class="v-menu" id="menu" aria-label="Меню">
+  <div class="v-mtop"><span class="v-brand"><b>Витрина</b></span><button class="v-close" type="button"></button></div>
+  <div class="v-mbody">
+    <nav class="v-mnav"><a href="#vid">Настроить вид</a><a href="#cveta">Цвета</a><a href="#shrifty">Шрифты</a><a href="#elementy">Элементы</a><a href="#dvizhenie">Движение</a><a href="#shablony">Шаблоны</a><a href="#kak">Как применить</a></nav>
+    <div class="v-mside">
+      <a class="v-mc" href="shablony/lending.html" data-tpl><svg class="v-i"><use href="#i-home"/></svg>Лендинг</a>
+      <a class="v-mc" href="shablony/galereya.html" data-tpl><svg class="v-i"><use href="#i-full"/></svg>Галерея</a>
+      <a class="v-mc" href="stil-nabor.zip" download><svg class="v-i"><use href="#i-down"/></svg>Скачать</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var H = document.documentElement, V = window.Vitrina;
+  var TEMY = { kino: "Утверждённая: тёмный тёплый графит, светлый текст", bumaga: "Светлая: тёплая бумага, тёмный текст", grafit: "Ещё темнее, приглушённая латунь в линиях, тонкая антиква", liniya: "Почти белая, чертёж тонкими линиями, фото чёрно-белые до наведения", vecher: "Глубокий синий вечер, тёплый янтарный акцент", utro: "Светлая скандинавская: песок и терракота" };
+  var SHR = { klassika: "Playfair Display + Jost", tonkaya: "Cormorant + Jost", arhitektura: "Tenor Sans + Jost", moda: "Prata + Jost", zhurnal: "Lora + Inter", kniga: "PT Serif + PT Sans", strogij: "Manrope тонкий + Manrope", sovremennyj: "Montserrat тонкий + Montserrat" };
+  var st = { t: H.getAttribute("data-tema") || "kino", s: H.getAttribute("data-shrift") || "klassika" };
+  function save() { try { localStorage.setItem("v-nabor", JSON.stringify(st)); } catch (e) {} }
+  function links() { document.querySelectorAll("[data-tpl]").forEach(function (a) { var u = a.getAttribute("href").split("?")[0], q = []; if (st.t !== "kino") q.push("tema=" + st.t); if (st.s !== "klassika") q.push("shrift=" + st.s); a.setAttribute("href", u + (q.length ? "?" + q.join("&") : "")); }); }
+  function mark() {
+    document.querySelectorAll("#pTema button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === st.t); });
+    document.querySelectorAll("#pShrift button").forEach(function (b) { b.setAttribute("aria-pressed", b.value === st.s); });
+    document.getElementById("pTemaO").textContent = TEMY[st.t]; document.getElementById("pShriftO").textContent = SHR[st.s];
+    document.getElementById("tsName").textContent = SHR[st.s];
+    var m = document.querySelector('meta[name=theme-color]'); setTimeout(function () { m.content = getComputedStyle(document.body).backgroundColor; swatches(); }, 30);
+    links();
+  }
+  document.getElementById("pTema").addEventListener("v:seg", function (e) { st.t = e.target.closest ? e.target.querySelector('[aria-pressed=true]').value : st.t; V.setTema(st.t); save(); mark(); });
+  document.getElementById("pShrift").addEventListener("v:seg", function (e) { st.s = e.target.querySelector('[aria-pressed=true]').value; V.setShrift(st.s); save(); mark(); });
+  // цвета берутся из действующих переменных - видно, что меняет тема
+  var SW = [["--bg", "фон экранов"], ["--page", "под страницей"], ["--bg2", "поля ввода"], ["--card", "карточки"], ["--line", "линии"], ["--line2", "рамки кнопок"], ["--ink", "текст, акцент"], ["--muted", "подписи"], ["--faint", "подсказки"], ["--acc", "акцент"], ["--ok", "хорошо"], ["--err", "ошибка"]];
+  function swatches() {
+    var cs = getComputedStyle(H);
+    document.getElementById("sw").innerHTML = SW.map(function (x) { var v = cs.getPropertyValue(x[0]).trim(); return '<div><i style="background:' + v + '"></i><b>' + x[1] + "</b><code>" + x[0] + "</code><small>" + v + "</small></div>"; }).join("");
+  }
+  // значки
+  document.getElementById("icons").innerHTML = Object.keys(V.icons).map(function (k) { return '<span><svg class="v-i"><use href="#i-' + k + '"/></svg>' + k + "</span>"; }).join("");
+  document.getElementById("demoClose").innerHTML = V.svg.close;
+  // повторить анимацию
+  function replay(el) { el.style.animation = "none"; el.offsetWidth; el.style.animation = ""; }
+  document.querySelectorAll("[data-rep]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-rep");
+      if (k === "foto") { var img = document.querySelector("#mvFoto img"); img.style.transition = "none"; img.style.clipPath = "inset(100% 0 0 0)"; img.style.transform = "scale(1.1)"; img.offsetWidth; img.style.transition = "clip-path 1.2s var(--swift),transform 1.6s var(--ease)"; img.style.clipPath = "inset(0 0 0 0)"; img.style.transform = "none"; }
+      if (k === "words") document.querySelectorAll("#mvWords .v-wd>span").forEach(replay);
+      if (k === "chars") document.querySelectorAll("#mvChars .v-ch").forEach(replay);
+      if (k === "name") { var n = document.getElementById("mvName"); n.classList.remove("go"); n.offsetWidth; n.classList.add("go"); }
+    });
+  });
+  mark();
+});
+</script>
+<style>
+  #mvName::after{content:attr(data-t);position:absolute;inset:0;color:#fff;text-shadow:0 0 18px rgba(255,244,226,.8),0 0 4px rgba(255,255,255,.9);opacity:0}
+  #mvName.go{animation:v-zsname 1.6s linear both}
+  #mvName.go::after{animation:v-flash .85s ease-in-out 1.45s both}
+</style>
+</body>
+</html>

@@ -1,0 +1,80 @@
+/* =====================================================================================================
+   Набор "Витрина" - цветовые темы. Тема ставится на <html data-tema="...">. Без атрибута - "Кино".
+   Темы собраны из всех вариантов дизайна, которые пробовали на витрине (варианты 1-14):
+
+   kino     Кино       утверждённая: тёмный тёплый графит, светлый текст, видео на первом экране (варианты 6, 13)
+   bumaga   Бумага     светлая: тёплая бумага, тёмный текст (светлые разделы "Галереи" и "Кино", вариант 5)
+   grafit   Графит     ещё темнее, приглушённая латунь в подписях и линиях, тонкая антиква (вариант 7, вариант 3)
+   liniya   Линия      почти белая, чертёж тонкими линиями, фото чёрно-белые до наведения (варианты 8, 11, 12)
+   vecher   Вечер      глубокий синий вечер, тёплый янтарный акцент (вариант 1 "Тёплый вечер")
+   utro     Утро       светлая скандинавская: песок, терракотовый акцент (вариант 2 "Светлое утро")
+
+   Элементы во всех темах одни и те же (прямые углы, тонкие линии, мелкие подписи прописными) -
+   меняются только цвета, а в "Графите" ещё и шрифт заголовков.
+   ===================================================================================================== */
+
+html[data-tema=bumaga]{
+  --page:#ECEAE5;--bg:#ECEAE5;--bg2:#F2F0EB;--card:#E3E0D9;--line:#D2CEC5;--line2:#B9B4AA;
+  --ink:#1D1C1A;--muted:#6E6A63;--faint:#8C877E;--acc:#1D1C1A;--acc-ink:#F2F0EB;--ok:#4F7D5C;--err:#A9533F;
+  --on:29,28,26;--shade:236,234,229;--chart:#1D1C1A;color-scheme:light}
+
+html[data-tema=grafit]{
+  --page:#0B0B0A;--bg:#0E0E0D;--bg2:#141413;--card:#1B1A19;--line:#2C2A27;--line2:#45413B;
+  --ink:#EEEAE3;--muted:#9F9A92;--faint:#6F6A63;--acc:#C9A979;--acc-ink:#0E0E0D;
+  --chart:#C9A979}
+/* своя антиква у "Графита" - только если пара шрифтов не выбрана явно */
+html[data-tema=grafit]:not([data-shrift]){--serif:"V Cormorant",Georgia,"Times New Roman",serif;--serif-w:300}
+html[data-tema=grafit]:not([data-shrift]) .v-card .v-t,html[data-tema=grafit]:not([data-shrift]) .v-h3,html[data-tema=grafit]:not([data-shrift]) .v-brand b{font-size:1.18em}
+/* в "Графите" латунь - только в тонких линиях, надзаголовках и знаке, не в заливках */
+html[data-tema=grafit] .v-eye,html[data-tema=grafit] .v-brand i{color:var(--acc)}
+html[data-tema=grafit] .v-ln::before,html[data-tema=grafit] .v-tabs a::after,html[data-tema=grafit] .v-tabs button::after,
+html[data-tema=grafit] .v-ul::after,html[data-tema=grafit] .v-sub::before,html[data-tema=grafit] .v-sub::after{background:var(--acc)}
+html[data-tema=grafit] .v-h1,html[data-tema=grafit] .v-h2{letter-spacing:0}
+html[data-tema=grafit]:not([data-shrift]) .v-h1{font-size:clamp(36px,4.4vw,64px)}
+
+html[data-tema=liniya]{
+  --page:#F6F5F2;--bg:#F6F5F2;--bg2:#FAF9F7;--card:#E9E7E2;--line:#D6D2CA;--line2:#A8A39A;
+  --ink:#1D1C1A;--muted:#6E6A63;--faint:#8C877E;--acc:#1D1C1A;--acc-ink:#FAF9F7;--ok:#4F7D5C;--err:#A9533F;
+  --on:29,28,26;--shade:246,245,242;--chart:#1D1C1A;color-scheme:light}
+/* фото чёрно-белые, цвет проявляется при наведении или когда карточка в центре экрана (.lit ставит vitrina.js) */
+html[data-tema=liniya] .v-card .v-ph img{filter:grayscale(1) contrast(1.04) brightness(1.04);transition:filter 1s var(--ease),opacity .4s,clip-path 1.2s var(--swift),transform 1.6s var(--ease)}
+html[data-tema=liniya] .v-card.lit .v-ph img{filter:none}
+@media (hover:hover){html[data-tema=liniya] .v-card:hover .v-ph img{filter:none;opacity:1}}
+html[data-tema=liniya] .v-card .v-ph{box-shadow:inset 0 0 0 1px var(--ink)}
+html[data-tema=liniya] .v-box{background:var(--bg2);border-color:var(--ink)}
+
+html[data-tema=vecher]{
+  --page:#0A0C19;--bg:#0D1020;--bg2:#151829;--card:#1C1F33;--line:#2E3150;--line2:#474B6E;
+  --ink:#F6EEE3;--muted:#B8B1BE;--faint:#7F7A8C;--acc:#F2B66D;--acc-ink:#21150A;
+  --on:246,238,227;--shade:10,12,25;--chart:#F2B66D}
+html[data-tema=vecher] .v-eye{color:var(--acc)}
+html[data-tema=vecher] .v-btn.v-main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+html[data-tema=vecher] .v-head::before{background:rgba(13,16,32,.9)}
+
+html[data-tema=utro]{
+  --page:#F5F0E8;--bg:#F5F0E8;--bg2:#FBF8F3;--card:#EDE5D8;--line:#E0D5C4;--line2:#BFB2A0;
+  --ink:#26221D;--muted:#6E665B;--faint:#958B7E;--acc:#B0693F;--acc-ink:#FFFFFF;--ok:#4F7D5C;--err:#A9533F;
+  --on:38,34,29;--shade:245,240,232;--chart:#B0693F;color-scheme:light}
+html[data-tema=utro] .v-eye{color:var(--acc)}
+html[data-tema=utro] .v-btn.v-main{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+html[data-tema=utro] .v-ln::before,html[data-tema=utro] .v-tabs [aria-current]::after,html[data-tema=utro] .v-tabs .on::after{background:var(--acc)}
+
+/* светлые темы: шапка поверх светлого фона, видео-фон в них затемнять не нужно - делают светлую вуаль */
+html[data-tema=bumaga] .v-head::before,html[data-tema=liniya] .v-head::before,html[data-tema=utro] .v-head::before{background:var(--bg);border-bottom-color:var(--line)}
+html[data-tema=bumaga] .v-menu,html[data-tema=liniya] .v-menu,html[data-tema=utro] .v-menu{color:var(--ink);background:rgba(var(--shade),.92);border-left-color:var(--line)}
+html[data-tema=bumaga] .v-mnav>*,html[data-tema=liniya] .v-mnav>*,html[data-tema=utro] .v-mnav>*,
+html[data-tema=bumaga] .v-mc,html[data-tema=liniya] .v-mc,html[data-tema=utro] .v-mc{border-color:var(--line);color:var(--ink)}
+@media (hover:hover){html[data-tema=bumaga] .v-mnav>:hover,html[data-tema=liniya] .v-mnav>:hover,html[data-tema=utro] .v-mnav>:hover{color:var(--muted)}}
+html[data-tema=bumaga] .v-veil,html[data-tema=liniya] .v-veil,html[data-tema=utro] .v-veil{
+  background:linear-gradient(180deg,rgba(var(--shade),.82) 0,rgba(var(--shade),.45) 24%,rgba(var(--shade),.5) 58%,rgba(var(--shade),.85) 84%,var(--page) 100%)}
+html[data-tema=bumaga] .v-fon .v-kadr::after,html[data-tema=liniya] .v-fon .v-kadr::after,html[data-tema=utro] .v-fon .v-kadr::after{background:linear-gradient(180deg,rgba(var(--shade),0),var(--page))}
+html[data-tema=bumaga] .v-quiet::after,html[data-tema=liniya] .v-quiet::after,html[data-tema=utro] .v-quiet::after{
+  background:linear-gradient(180deg,var(--page) 0,rgba(var(--shade),.86) 18%,rgba(var(--shade),.84) 82%,var(--page) 100%)}
+html[data-tema=bumaga] .v-toast,html[data-tema=liniya] .v-toast,html[data-tema=utro] .v-toast{background:rgba(29,28,26,.86);color:#F2F0EB}
+html[data-tema=vecher] .v-veil{background:linear-gradient(180deg,rgba(10,12,25,.7) 0,rgba(10,12,25,.34) 22%,rgba(10,12,25,.4) 55%,rgba(10,12,25,.78) 82%,var(--page) 100%)}
+html[data-tema=vecher] .v-fon .v-kadr::after{background:linear-gradient(180deg,rgba(10,12,25,0),var(--page))}
+html[data-tema=vecher] .v-quiet::after{background:linear-gradient(180deg,var(--page) 0,rgba(10,12,25,.82) 18%,rgba(10,12,25,.78) 82%,var(--page) 100%)}
+html[data-tema=grafit] .v-veil{background:linear-gradient(180deg,rgba(8,8,7,.74) 0,rgba(8,8,7,.4) 22%,rgba(8,8,7,.44) 55%,rgba(10,10,9,.8) 82%,var(--page) 100%)}
+html[data-tema=grafit] .v-fon .v-kadr::after{background:linear-gradient(180deg,rgba(11,11,10,0),var(--page))}
+html[data-tema=grafit] .v-quiet::after{background:linear-gradient(180deg,var(--page) 0,rgba(11,11,10,.84) 18%,rgba(11,11,10,.8) 82%,var(--page) 100%)}
+html[data-tema=grafit] .v-head::before{background:rgba(11,11,10,.92)}

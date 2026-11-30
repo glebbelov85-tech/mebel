@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru" class="v-wait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121211">
+<title>Шаблон: дашборд</title>
+<!-- Шаблон набора "Витрина": рабочий экран (дашборд, учёт, кабинет). Видео-фона нет - на рабочих экранах фон спокойный.
+     Ключевые цифры крупно антиквой, подписи мелко прописными, графики одной светлой линией, таблицы без вертикальных линий. -->
+<link rel="stylesheet" href="../css/shrifty.css">
+<link rel="stylesheet" href="../css/vitrina.css">
+<link rel="stylesheet" href="../css/temy.css">
+<link rel="stylesheet" href="../css/dvizhenie.css">
+<script src="../js/vitrina.js" defer></script>
+<style>
+  body{background:var(--bg)}
+  .dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(28px,4vw,56px) clamp(18px,2.6vw,40px)}
+  .c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:1/-1}.c6{grid-column:span 6}
+  @media (max-width:900px){.c8,.c4,.c6{grid-column:1/-1}}
+  .blk-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:14px;margin-bottom:18px}
+  .blk-h h2{margin:0;font:500 11px/1.4 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+  /* график: столбцы - одна светлая "главная" серия, остальное оттенками серого */
+  .bars{display:flex;align-items:flex-end;gap:clamp(6px,1.2vw,14px);height:200px;border-bottom:1px solid var(--line)}
+  .bars i{flex:1;background:var(--line2);transform-origin:50% 100%;transition:transform 1s var(--ease);transition-delay:calc(var(--n) * .05s)}
+  .bars i.on{background:var(--chart)}
+  .v-rv:not(.in) .bars i{transform:scaleY(0)}
+  .bars-x{display:flex;gap:clamp(6px,1.2vw,14px);margin-top:8px}
+  .bars-x span{flex:1;text-align:center;font:400 10px/1 var(--sans);letter-spacing:.1em;color:var(--faint)}
+  .line-ch{width:100%;height:auto;overflow:visible}
+  .line-ch .grid{stroke:var(--line);stroke-width:1}
+  .line-ch .ln{fill:none;stroke:var(--chart);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+  .line-ch .ln2{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 4}
+  .line-ch .dot{fill:var(--bg);stroke:var(--chart);stroke-width:1.5}
+  .line-ch text{fill:var(--faint);font:400 10px var(--sans);letter-spacing:.08em}
+  .legend{display:flex;gap:22px;margin-top:12px}
+  .legend span{display:inline-flex;align-items:center;gap:8px;font:500 10px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .legend span::before{content:"";width:18px;height:0;border-top:1.5px solid var(--chart)}
+  .legend span+span::before{border-top:1px dashed var(--faint)}
+</style>
+</head>
+<body>
+<header class="v-head v-solid">
+  <div class="v-head-in">
+    <a class="v-brand" href="../"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9"><use href="#i-mark"/></svg></i><b>Учёт</b></a>
+    <nav class="v-tabs" aria-label="Разделы"><a href="#" aria-current="page">Сводка</a><a href="#">Заказы</a><a href="#">Клиенты</a><a href="#">Цены</a></nav>
+    <button class="v-btn v-sm v-main v-hide-m" type="button" data-v-open="#novyj">Новый заказ</button>
+    <button class="v-burger" type="button" aria-label="Меню" data-v-menu="menu"><i></i></button>
+  </div>
+</header>
+
+<main class="v-wide" style="padding-top:clamp(24px,5vh,56px);padding-bottom:clamp(40px,8vh,96px)">
+  <span class="v-eye">Ноябрь 2026</span>
+  <h1 class="v-h1" data-v-words="0.15" style="margin-bottom:clamp(28px,5vh,52px)">Сводка за месяц</h1>
+
+  <div class="v-stats" style="margin-bottom:clamp(40px,7vh,72px)">
+    <div class="v-rv"><b><span data-v-count="18">18</span></b>заказов</div>
+    <div class="v-rv" style="--d:1"><b><span data-v-count="2.46" data-dec="2">2,46</span><small>млн</small></b>выручка</div>
+    <div class="v-rv" style="--d:2"><b class="v-up"><span data-v-count="12">12</span><small>%</small></b>к прошлому месяцу</div>
+    <div class="v-rv" style="--d:3"><b><span data-v-count="4">4</span></b>ждут замера</div>
+  </div>
+
+  <div class="dash">
+    <section class="c8 v-rv">
+      <div class="blk-h"><h2>Выручка по неделям</h2><div class="v-seg" role="group" aria-label="Период"><button type="button" aria-pressed="true">Месяц</button><button type="button" aria-pressed="false">Квартал</button><button type="button" aria-pressed="false">Год</button></div></div>
+      <svg class="line-ch" viewBox="0 0 600 220" role="img" aria-label="График выручки: рост с 380 до 720 тысяч">
+        <line class="grid" x1="0" y1="20" x2="600" y2="20"/><line class="grid" x1="0" y1="80" x2="600" y2="80"/><line class="grid" x1="0" y1="140" x2="600" y2="140"/><line class="grid" x1="0" y1="200" x2="600" y2="200"/>
+        <polyline class="ln2" points="20,150 120,140 220,132 320,128 420,118 520,112 580,108"/>
+        <polyline class="ln" points="20,160 120,130 220,140 320,96 420,84 520,52 580,40"/>
+        <circle class="dot" cx="580" cy="40" r="4"/>
+        <text x="20" y="216">1 нед</text><text x="220" y="216">3 нед</text><text x="420" y="216">5 нед</text><text x="548" y="30">720 т</text>
+      </svg>
+      <div class="legend"><span>Этот год</span><span>Прошлый</span></div>
+    </section>
+    <section class="c4 v-rv" style="--d:1">
+      <div class="blk-h"><h2>По изделиям</h2></div>
+      <div class="bars"><i style="height:90%;--n:0" class="on"></i><i style="height:62%;--n:1"></i><i style="height:48%;--n:2"></i><i style="height:30%;--n:3"></i><i style="height:18%;--n:4"></i></div>
+      <div class="bars-x"><span>Кухни</span><span>Шкафы</span><span>Гардер.</span><span>ТВ</span><span>Прочее</span></div>
+    </section>
+
+    <section class="c12 v-rv">
+      <div class="blk-h"><h2>Последние заказы</h2><a class="v-ln" href="#">Все заказы</a></div>
+      <div class="v-scroll-x">
+        <table class="v-table" style="min-width:560px">
+          <thead><tr><th>Заказ</th><th>Изделие</th><th>Этап</th><th class="v-num">Сумма</th></tr></thead>
+          <tbody>
+            <tr><td>№ 1042</td><td>Кухня угловая, 3,8 м</td><td><span class="v-tag v-on">Производство</span></td><td class="v-num">412 000</td></tr>
+            <tr><td>№ 1041</td><td>Шкаф-купе, 2,4 м</td><td><span class="v-tag">Ждёт замера</span></td><td class="v-num">168 500</td></tr>
+            <tr><td>№ 1040</td><td>Гардеробная</td><td><span class="v-tag v-ok">Сдан</span></td><td class="v-num">236 000</td></tr>
+            <tr><td>№ 1039</td><td>Тумба под ТВ</td><td><span class="v-tag v-err">Просрочен</span></td><td class="v-num">54 000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="c6 v-rv">
+      <div class="blk-h"><h2>На этой неделе</h2></div>
+      <ul class="v-list">
+        <li><b>Замер, ул. Садовая</b><p>Вторник, 10:00. Кухня, клиент просит образцы фасадов.</p></li>
+        <li><b>Сборка № 1038</b><p>Четверг, весь день. Взять уровень и запасные петли.</p></li>
+      </ul>
+    </section>
+    <section class="c6 v-rv" style="--d:1">
+      <div class="blk-h"><h2>Быстрая заметка</h2></div>
+      <div class="v-box">
+        <label class="v-field"><span>Кому</span><select class="v-in"><option>Себе</option><option>Сборщику</option></select></label>
+        <label class="v-field"><span>Текст</span><textarea class="v-in" placeholder="Что не забыть"></textarea></label>
+        <button class="v-btn v-frame" type="button" onclick="Vitrina.toast('Заметка сохранена')">Сохранить</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="v-modal" id="novyj" role="dialog" aria-modal="true" aria-labelledby="nT">
+  <div class="v-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px"><h3 class="v-h3" id="nT" style="margin:0">Новый заказ</h3><button class="v-x" type="button" data-v-close aria-label="Закрыть"><svg class="v-i" style="width:22px;height:22px;stroke-width:1.3"><use href="#i-x"/></svg></button></div>
+    <label class="v-field"><span>Клиент</span><input class="v-in" placeholder="Имя и телефон"></label>
+    <label class="v-field"><span>Изделие</span><input class="v-in" placeholder="Например, кухня 3 м"></label>
+    <button class="v-btn v-main v-block" type="button" data-v-close onclick="Vitrina.toast('Заказ создан')">Создать</button>
+  </div>
+</div>
+
+<div class="v-menu" id="menu" aria-label="Меню">
+  <div class="v-mtop"><span class="v-brand"><b>Учёт</b></span><button class="v-close" type="button"></button></div>
+  <div class="v-mbody">
+    <nav class="v-mnav"><a href="#">Сводка</a><a href="#">Заказы</a><a href="#">Клиенты</a><a href="#">Цены</a><a href="../">Набор стилей</a></nav>
+  </div>
+</div>
+</body>
+</html>

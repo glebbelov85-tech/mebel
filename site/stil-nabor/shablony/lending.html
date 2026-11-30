@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru" class="v-wait" data-v-rings="Загружаю">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F0F0E">
+<title>Шаблон: лендинг с заставкой и видео-фоном</title>
+<!-- Шаблон набора "Витрина": загрузка-кольца -> заставка -> первый экран с видео-фоном -> разделы.
+     Замените тексты, картинки (media/) и контакты. Всё поведение - в js/vitrina.js, писать код не нужно. -->
+<link rel="stylesheet" href="../css/shrifty.css">
+<link rel="stylesheet" href="../css/vitrina.css">
+<link rel="stylesheet" href="../css/temy.css">
+<link rel="stylesheet" href="../css/dvizhenie.css">
+<script src="../js/vitrina.js" defer></script>
+</head>
+<body>
+<a class="v-skip" href="#main">К содержимому</a>
+
+<!-- заставка: data-once - показывать один раз за сеанс -->
+<div class="v-zs" role="dialog" aria-label="Заставка">
+  <div class="v-zs-in">
+    <div class="v-zs-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".5"><use href="#i-mark"/></svg></div>
+    <b class="v-zs-name" data-t="Студия Норд">Студия Норд</b>
+    <span class="v-sub">Мебель на заказ</span>
+    <button class="v-enter" type="button">Войти</button>
+  </div>
+</div>
+
+<div class="v-page">
+  <!-- видео-фон: свой ролик для телефона (вертикальный) и для компьютера; кадр - первый кадр ролика -->
+  <div class="v-fon" aria-hidden="true"
+       data-video-t="../media/fon-t.mp4" data-kadr-t="../media/fon-t-kadr.jpg"
+       data-video-w="../media/fon-w.mp4" data-kadr-w="../media/fon-w-kadr.jpg"></div>
+
+  <header class="v-head" data-v-fade>
+    <div class="v-head-in">
+      <a class="v-brand" href="#top"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9"><use href="#i-mark"/></svg></i><b class="v-name" data-t="Студия Норд">Студия Норд</b></a>
+      <nav class="v-tabs" aria-label="Разделы"><a href="#raboty">Работы</a><a href="#kak">Как работаем</a><a href="#otzyvy">Отзывы</a></nav>
+      <button class="v-btn v-sm v-hide-m" type="button" data-v-open="#napisat">Написать</button>
+      <button class="v-burger" type="button" aria-label="Меню" data-v-menu="menu"><i></i></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="v-hero" id="top">
+      <span class="v-eye" data-v-chars>Кухни, шкафы, гардеробные</span>
+      <h1 class="v-h1 v-big" data-v-words>Мебель, которая держит форму</h1>
+      <p class="v-lead v-after">Делаем по размерам вашей комнаты. Замер, проект и сборка - одна команда, один договор.</p>
+      <div class="v-acts v-after" style="--t0:2.7s">
+        <a class="v-ln" href="#raboty">Смотреть работы <span class="v-cnt">24</span></a>
+        <button class="v-ln" type="button" data-v-open="#napisat">Обсудить проект</button>
+      </div>
+    </section>
+
+    <section class="v-sec" id="raboty">
+      <div class="v-wrap">
+        <span class="v-eye v-dash v-rv">Работы</span>
+        <h2 class="v-h2 v-rv">Последние проекты</h2>
+        <div class="v-grid v-step" style="margin-top:clamp(28px,5vh,56px)">
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-1.jpg" alt="" loading="lazy"></div><span class="v-cap">Гостиная</span><span class="v-t">Стеллаж во всю стену из дуба</span></a>
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-4.jpg" alt="" loading="lazy"></div><span class="v-cap">Кухня</span><span class="v-t">Кухня с островом и скрытыми ручками</span></a>
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-3.jpg" alt="" loading="lazy"></div><span class="v-cap">Спальня</span><span class="v-t">Гардероб с подсветкой</span></a>
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-7.jpg" alt="" loading="lazy"></div><span class="v-cap">Прихожая</span><span class="v-t">Шкаф-купе в нишу</span></a>
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-2.jpg" alt="" loading="lazy"></div><span class="v-cap">Кабинет</span><span class="v-t">Рабочее место у окна</span></a>
+          <a class="v-card v-tall v-rv" href="galereya.html"><div class="v-ph"><img src="../media/foto-9.jpg" alt="" loading="lazy"></div><span class="v-cap">Терраса</span><span class="v-t">Летняя кухня</span></a>
+        </div>
+        <p style="margin:clamp(36px,6vh,64px) 0 0"><a class="v-ln" href="galereya.html">Все работы</a></p>
+      </div>
+    </section>
+
+    <section class="v-sec" id="kak">
+      <div class="v-quiet" data-foto="../media/foto-4.jpg,../media/foto-8.jpg,../media/foto-6.jpg" aria-hidden="true"></div>
+      <div class="v-wrap">
+        <span class="v-eye v-dash v-rv">Как работаем</span>
+        <p class="v-about v-rv">Приезжаем на замер, показываем проект в 3D, называем цену сразу и не меняем её после договора. Собираем за один день и убираем за собой.</p>
+        <div class="v-stats" style="margin-top:clamp(36px,6vh,64px)">
+          <div class="v-rv"><b data-v-count="12">12</b>лет работы</div>
+          <div class="v-rv" style="--d:1"><b data-v-count="640">640</b>проектов</div>
+          <div class="v-rv" style="--d:2"><b data-v-count="21">21</b>день до сборки</div>
+        </div>
+        <ul class="v-list" style="margin-top:clamp(36px,6vh,64px)">
+          <li class="v-rv"><b>Замер и проект</b><p>Мастер приезжает с образцами, через два дня - проект с ценой.</p></li>
+          <li class="v-rv"><b>Производство</b><p>Своё производство, фото этапов присылаем в мессенджер.</p></li>
+          <li class="v-rv"><b>Сборка</b><p>Один день, без пыли. Гарантия два года.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="v-sec" id="otzyvy">
+      <div class="v-wrap">
+        <span class="v-eye v-dash v-rv">Отзывы</span>
+        <blockquote class="v-quote v-rv">"Кухню собрали за день, всё ровно до миллиметра. Через год ни одна дверца не просела."</blockquote>
+        <span class="v-cap v-rv">Ирина, кухня, 2025</span>
+      </div>
+    </section>
+
+    <section class="v-sec v-light" id="kontakty">
+      <div class="v-wrap">
+        <span class="v-eye v-dash v-rv">Светлый раздел (класс v-light)</span>
+        <h2 class="v-h2 v-rv">Расскажите, что хотите сделать</h2>
+        <p class="v-text v-rv v-muted">Пришлите фото комнаты и примерные размеры - ответим в течение дня.</p>
+        <div class="v-acts v-rv"><button class="v-btn v-main" type="button" data-v-open="#napisat">Написать</button><a class="v-btn" href="tel:+70000000000">Позвонить</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="v-foot"><span>Студия Норд, 2026</span><a href="../">Набор стилей "Витрина"</a></footer>
+</div>
+
+<!-- меню: полоса справа налево -->
+<div class="v-menu" id="menu" aria-label="Меню">
+  <div class="v-mtop"><span class="v-brand"><b>Студия Норд</b></span><button class="v-close" type="button"></button></div>
+  <div class="v-mbody">
+    <nav class="v-mnav"><a href="#raboty">Работы</a><a href="#kak">Как работаем</a><a href="#otzyvy">Отзывы</a><a href="#kontakty">Контакты</a></nav>
+    <div class="v-mside">
+      <a class="v-mc" href="#"><svg class="v-i"><use href="#i-wa"/></svg>WhatsApp</a>
+      <a class="v-mc" href="#"><svg class="v-i"><use href="#i-tg"/></svg>Telegram</a>
+      <a class="v-mc" href="tel:+70000000000"><svg class="v-i"><use href="#i-tel"/></svg>Позвонить</a>
+    </div>
+  </div>
+</div>
+
+<!-- окно "Написать" -->
+<div class="v-modal" id="napisat" role="dialog" aria-modal="true" aria-labelledby="napT">
+  <div class="v-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><h3 class="v-h3" id="napT" style="margin:0">Написать мастеру</h3><button class="v-x" type="button" data-v-close aria-label="Закрыть"><svg class="v-i" style="width:22px;height:22px;stroke-width:1.3"><use href="#i-x"/></svg></button></div>
+    <p class="v-small" style="margin:0 0 18px">Удобный мессенджер - ответим там же.</p>
+    <div class="v-tiles">
+      <a class="v-tile v-main" href="#"><svg class="v-i"><use href="#i-wa"/></svg>WhatsApp</a>
+      <a class="v-tile" href="#"><svg class="v-i"><use href="#i-tg"/></svg>Telegram</a>
+      <a class="v-tile" href="#"><svg class="v-i"><use href="#i-vk"/></svg>ВК</a>
+      <a class="v-tile" href="tel:+70000000000"><svg class="v-i"><use href="#i-tel"/></svg>Звонок</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

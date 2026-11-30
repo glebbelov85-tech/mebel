@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru" class="v-wait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121211">
+<title>Шаблон: служебные экраны</title>
+<!-- Шаблон набора "Витрина": вход по коду, настройки, формы, пустой экран, подтверждение, раздел на весь экран.
+     Так сделаны вход мастера и Мастерская на витрине. -->
+<link rel="stylesheet" href="../css/shrifty.css">
+<link rel="stylesheet" href="../css/vitrina.css">
+<link rel="stylesheet" href="../css/temy.css">
+<link rel="stylesheet" href="../css/dvizhenie.css">
+<script src="../js/vitrina.js" defer></script>
+<style>
+  body{background:var(--bg)}
+  .vhod{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:var(--pad);text-align:center;border-bottom:1px solid var(--line)}
+  .vhod .v-h1{margin-bottom:10px}
+  .vhod form{display:grid;justify-items:center;gap:26px;margin-top:34px}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
+  @media (max-width:760px){.two{grid-template-columns:1fr}}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .empty{text-align:center;padding:clamp(40px,8vh,80px) 20px;border:1px dashed var(--line)}
+  .empty svg{width:28px;height:28px;margin:0 auto 16px;color:var(--faint)}
+</style>
+</head>
+<body>
+<!-- 1. вход по коду: одно главное поле - только линия снизу -->
+<section class="vhod">
+  <div>
+    <span class="v-sub" style="margin:0 0 22px">Для владельца</span>
+    <h1 class="v-h1">Вход в Мастерскую</h1>
+    <p class="v-lead" style="margin:0 auto">Введите код из 12 цифр. Его знает только владелец.</p>
+    <form onsubmit="event.preventDefault();var i=this.querySelector('input');if(i.value.replace(/\D/g,'').length<12){i.classList.add('v-bad');this.querySelector('.v-hint').className='v-hint v-err';this.querySelector('.v-hint').textContent='Нужно 12 цифр';}else{Vitrina.toast('Код принят')}">
+      <input class="v-pin" inputmode="numeric" autocomplete="one-time-code" placeholder="············" aria-label="Код" oninput="this.classList.remove('v-bad')">
+      <span class="v-hint">Подсказка появляется здесь</span>
+      <button class="v-btn v-frame" type="submit">Войти</button>
+    </form>
+  </div>
+</section>
+
+<main class="v-wrap" style="padding-top:clamp(40px,8vh,90px);padding-bottom:clamp(40px,8vh,90px)">
+  <span class="v-eye v-dash">Настройки</span>
+  <h2 class="v-h2">Формы и кнопки</h2>
+  <div class="two" style="margin-top:28px">
+    <div class="v-box v-rv">
+      <label class="v-field"><span>Название</span><input class="v-in" value="Студия Норд"></label>
+      <label class="v-field"><span>Телефон</span><input class="v-in" type="tel" placeholder="+7 000 000-00-00"><small class="v-hint">Покажем в кнопке "Позвонить"</small></label>
+      <label class="v-field"><span>Город</span><select class="v-in"><option>Москва</option><option>Казань</option><option>Алматы</option></select></label>
+      <label class="v-field"><span>О себе</span><textarea class="v-in" placeholder="Пара предложений для клиентов"></textarea></label>
+      <label class="v-check"><input type="checkbox" checked> Показывать отзывы</label>
+      <label class="v-check"><input type="checkbox"> Видео на первом экране</label>
+      <label class="v-field" style="margin-top:8px"><span>Яркость фона</span><input type="range" min="0" max="100" value="40"></label>
+      <div class="row" style="margin-top:8px"><button class="v-btn v-main" type="button" onclick="Vitrina.toast('Сохранено')">Сохранить</button><button class="v-btn" type="button">Отмена</button></div>
+    </div>
+    <div class="v-rv" style="--d:1">
+      <div class="v-field"><span>Переключатель</span><div class="v-seg" role="group"><button type="button" aria-pressed="true">Тёмная</button><button type="button" aria-pressed="false">Светлая</button><button type="button" aria-pressed="false">Авто</button></div></div>
+      <div class="v-field" style="margin-top:26px"><span>Кнопки</span>
+        <div class="row"><button class="v-btn v-main" type="button">Главная</button><button class="v-btn v-frame" type="button">Рамка</button><button class="v-btn" type="button">Тихая</button></div>
+        <div class="row" style="margin-top:12px"><button class="v-btn v-soft" type="button">Обсудить такую же</button><button class="v-btn" type="button" disabled>Недоступна</button></div>
+        <div class="row" style="margin-top:12px"><a class="v-ln" href="#">Линия и слово</a><button class="v-ic" type="button" aria-label="На весь экран"><svg class="v-i"><use href="#i-full"/></svg></button><button class="v-ic" type="button" aria-label="Описание"><svg class="v-i"><use href="#i-info"/></svg></button></div>
+      </div>
+      <div class="v-field" style="margin-top:26px"><span>Состояния</span>
+        <div class="row"><span class="v-tag v-on">В работе</span><span class="v-tag v-ok">Готово</span><span class="v-tag v-err">Ошибка</span><span class="v-tag">Черновик</span></div>
+      </div>
+      <div class="v-field" style="margin-top:26px"><span>Окна и подсказки</span>
+        <div class="row">
+          <button class="v-btn v-sm" type="button" onclick="Vitrina.toast('Ссылка скопирована')">Подсказка</button>
+          <button class="v-btn v-sm" type="button" data-v-open="#udalit">Подтверждение</button>
+          <button class="v-btn v-sm" type="button" data-v-open="#razdel">Раздел на весь экран</button>
+          <button class="v-btn v-sm" type="button" onclick="Vitrina.rings.on('Публикую');setTimeout(function(){Vitrina.rings.off()},2600)">Загрузка</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="v-h2" style="margin-top:clamp(56px,9vh,100px)">Пустой экран</h2>
+  <div class="empty v-rv">
+    <svg class="v-i" viewBox="0 0 24 24"><use href="#i-plus"/></svg>
+    <p class="v-h3">Работ пока нет</p>
+    <p class="v-small" style="margin:0 0 22px">Добавьте первую - фото с телефона подойдут.</p>
+    <button class="v-btn v-frame" type="button">Добавить работу</button>
+  </div>
+  <p style="margin-top:40px"><a class="v-ln" href="../">Набор стилей "Витрина"</a></p>
+</main>
+
+<div class="v-modal" id="udalit" role="dialog" aria-modal="true" aria-labelledby="uT">
+  <div class="v-box">
+    <h3 class="v-h3" id="uT">Удалить работу?</h3>
+    <p class="v-small" style="margin:0 0 22px">Фото пропадут с сайта. Вернуть можно в течение 30 дней.</p>
+    <div class="row"><button class="v-btn v-main" type="button" data-v-close onclick="Vitrina.toast('Удалено')">Удалить</button><button class="v-btn" type="button" data-v-close>Оставить</button></div>
+  </div>
+</div>
+
+<div class="v-panel" id="razdel" role="dialog" aria-modal="true" aria-label="Раздел">
+  <div class="v-wrap" style="padding-top:calc(16px + var(--st));padding-bottom:60px">
+    <div style="display:flex;justify-content:flex-end"><button class="v-close" type="button" data-v-close aria-label="Закрыть"></button></div>
+    <span class="v-eye v-dash">Раздел</span>
+    <h2 class="v-h1 v-big">О мастере</h2>
+    <p class="v-about">Раздел открывается шторкой сверху вниз, содержимое проявляется следом. Закрыть - стрелкой или клавишей Esc.</p>
+  </div>
+</div>
+<script>
+  // у кнопки-стрелки в разделе своя картинка
+  document.addEventListener("DOMContentLoaded", function () { document.querySelectorAll(".v-panel .v-close").forEach(function (b) { b.innerHTML = Vitrina.svg.close; }); });
+</script>
+</body>
+</html>
