@@ -214,6 +214,25 @@ def krasnodar():
        '<meta http-equiv="refresh" content="0; url=../"></head><body></body></html>\n')
 
 
+def stil_nabor():
+    """site/stil-nabor/ -> stil-nabor/ и stil-nabor/stil-nabor.zip. Архив собирается с постоянной датой файлов и в
+    постоянном порядке, чтобы при пересборке без изменений он не менялся (и не раздувал историю репозитория)."""
+    import zipfile
+    src, out = os.path.join(HERE, "stil-nabor"), os.path.join(OUT, "stil-nabor")
+    shutil.copytree(src, out)
+    names = []
+    for root, dirs, files in os.walk(src):
+        dirs.sort()
+        for f in sorted(files):
+            if f.endswith(".zip"): continue
+            names.append(os.path.relpath(os.path.join(root, f), src))
+    with zipfile.ZipFile(os.path.join(out, "stil-nabor.zip"), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for n in names:
+            zi = zipfile.ZipInfo("stil-nabor/" + n.replace(os.sep, "/"), date_time=(2026, 11, 30, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED; zi.external_attr = 0o644 << 16
+            z.writestr(zi, open(os.path.join(src, n), "rb").read())
+
+
 def run_build(folder):
     subprocess.run([sys.executable, "build.py"], cwd=P(folder), check=True, stdout=subprocess.DEVNULL)
 
@@ -255,6 +274,8 @@ def main():
     shutil.copytree(os.path.join(HERE, "vitriny"), os.path.join(OUT, "vitriny"))
     # Раздел "Инструменты мастера" (2026-11-23): Конструктор и Блокнот мастера
     shutil.copytree(os.path.join(HERE, "instrumenty"), os.path.join(OUT, "instrumenty"))
+    # Набор стилей "Витрина" (2026-11-30): стиль витрины отдельно, для других проектов + архив для скачивания
+    stil_nabor()
     # Закрытая витрина для Краснодара: страница входа по пин-коду + зашифрованные данные и фото (enc/).
     # Внутри - те же витрины вариантов 3 и 4, но данные они получают из расшифровки (zamok.js).
     krasnodar()

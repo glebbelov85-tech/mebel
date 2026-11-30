@@ -1,0 +1,346 @@
+/* =====================================================================================================
+   Набор "Витрина" - основа: переменные, база страницы, готовые элементы.
+   Стиль утверждённой клиентской витрины: тёмный тёплый графит, тонкий шрифт, мелкие подписи прописными
+   с разрядкой, тонкие линии вместо иконок, прямые углы, без теней, много воздуха.
+
+   Подключение (порядок важен):
+     <link rel="stylesheet" href="css/shrifty.css">     шрифты и пары шрифтов
+     <link rel="stylesheet" href="css/vitrina.css">     этот файл
+     <link rel="stylesheet" href="css/temy.css">        другие цветовые темы (не обязательно)
+     <link rel="stylesheet" href="css/dvizhenie.css">   анимации (не обязательно, но без него всё статично)
+     <script src="js/vitrina.js" defer></script>        меню, появление, видео-фон, качество под устройство
+
+   Все классы начинаются с "v-", чтобы не задевать стили проекта, куда набор переносят.
+   Цвета меняются только через переменные: свою тему делают, переопределив --bg, --ink и т.д.
+   ===================================================================================================== */
+
+/* ---------- 1. переменные ---------- */
+:root{
+  /* цвета: тема "Кино" (по умолчанию, утверждена на витрине) */
+  --page:#0F0F0E;     /* под всей страницей, низ видео-фона, подвал */
+  --bg:#121211;       /* фон экранов */
+  --bg2:#181817;      /* поля ввода, второй слой */
+  --card:#1C1B1A;     /* служебные карточки, подложка фото пока грузится */
+  --line:#34322F;     /* тонкие линии и рамки */
+  --line2:#4A4743;    /* рамки кнопок, линия главного поля */
+  --ink:#F1EEE8;      /* текст и главный "акцент" */
+  --muted:#A6A198;    /* второстепенный текст, подписи */
+  --faint:#77726B;    /* подсказки в полях, самые тихие подписи */
+  --acc:#E9E3D8;      /* акцент = светлая слоновая кость, не золото */
+  --acc-ink:#121211;  /* текст на светлой кнопке */
+  --ok:#9CC3A6;       /* "хорошо" - приглушённый зелёный */
+  --err:#E3A08F;      /* ошибка - приглушённый терракотовый */
+  /* поверх фото и видео: светлые линии с прозрачностью, не серые */
+  --on:241,238,232;   /* rgb светлого для rgba(var(--on),.3) */
+  --shade:12,12,11;   /* rgb тёмного для подложек rgba(var(--shade),.74) */
+  --chart:#F1EEE8;    /* главная линия графика */
+
+  /* движение */
+  --ease:cubic-bezier(.22,1,.36,1);    /* основная: быстро стартует, долго мягко доходит */
+  --swift:cubic-bezier(.76,0,.24,1);   /* шторки и большие плоскости */
+  --soft:cubic-bezier(.33,0,.15,1);
+  --m-in:cubic-bezier(.2,.8,.2,1);     /* выезд меню, появление пунктов */
+  --m-out:cubic-bezier(.65,0,.25,1);   /* уезд меню */
+
+  /* размеры */
+  --pad:clamp(18px,4.2vw,64px);        /* боковой отступ страницы */
+  --wrap:1180px;                       /* ширина разделов */
+  --wide:1240px;                       /* ширина первого экрана */
+  --hair:1px solid var(--line);
+  --st:env(safe-area-inset-top,0px);   /* вырез экрана сверху */
+  --sb:env(safe-area-inset-bottom,0px);/* полоска жестов снизу */
+  --hd:0;                              /* прозрачность подложки шапки (ведёт vitrina.js по прокрутке) */
+}
+
+/* ---------- 2. база ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--page);-webkit-text-size-adjust:100%;overscroll-behavior:none;color-scheme:dark}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);font-weight:300;font-size:16px;line-height:1.5;
+  letter-spacing:.01em;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent;
+  overscroll-behavior:none}
+b,strong{font-weight:500}
+img,video,svg{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid currentColor;outline-offset:4px;border-radius:0}
+::selection{background:rgba(var(--on),.22)}
+.v-skip{position:absolute;left:-9999px}
+.v-skip:focus{left:var(--pad);top:12px;z-index:200;background:var(--bg);padding:10px 14px}
+.v-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* обёртки и разделы */
+.v-wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--pad)}
+.v-wide{max-width:var(--wide);margin:0 auto;padding:0 var(--pad)}
+.v-sec{position:relative;padding:clamp(56px,9vh,110px) 0}
+.v-sec+.v-sec{border-top:var(--hair)}
+.v-sec.v-tight{padding:clamp(36px,6vh,64px) 0}
+.v-light{--page:#ECEAE5;--bg:#ECEAE5;--bg2:#F2F0EB;--card:#E3E0D9;--line:#D2CEC5;--line2:#B9B4AA;--ink:#1D1C1A;--muted:#6E6A63;--faint:#8C877E;
+  --acc:#1D1C1A;--acc-ink:#F2F0EB;--on:29,28,26;--shade:236,234,229;--chart:#1D1C1A;background:var(--bg);color:var(--ink);color-scheme:light}
+
+/* ---------- 3. текст ---------- */
+.v-eye{display:block;font:500 10.5px/1.4 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.v-eye.v-dash{display:flex;align-items:center;gap:14px}
+.v-eye.v-dash::before{content:"";width:30px;height:1px;background:currentColor;opacity:.7;flex:none}
+.v-h1{font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(30px,3.6vw,52px);line-height:1.06;letter-spacing:-.01em;margin:0 0 14px}
+.v-h1.v-big{font-size:clamp(34px,5vw,68px);line-height:1}
+.v-h2{font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(28px,3.2vw,44px);line-height:1.1;letter-spacing:-.005em;margin:0 0 18px}
+.v-h3{font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(19px,1.7vw,24px);line-height:1.2;margin:0 0 8px}
+.v-lead{font-size:clamp(14px,1.25vw,17px);letter-spacing:.02em;color:var(--muted);max-width:460px;margin:0}
+.v-text{font-size:16px;line-height:1.6;max-width:68ch}
+.v-about{font-size:clamp(19px,2vw,27px);line-height:1.5;font-weight:300;max-width:880px;margin:0}
+.v-quote{font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(20px,2.2vw,30px);line-height:1.38;margin:0;max-width:820px}
+.v-quote+.v-cap{margin-top:22px}
+.v-cap{display:block;font:500 10.5px/1.4 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.v-small{font-size:12px;letter-spacing:.04em;color:var(--muted)}
+.v-muted{color:var(--muted)}
+/* подпись в обрамлении двух черт:  ── ПОДПИСЬ ── */
+.v-sub{display:flex;align-items:center;justify-content:center;gap:16px;font:500 11px/1.3 var(--sans);letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin:18px 0 0}
+.v-sub::before,.v-sub::after{content:"";width:28px;height:1px;background:currentColor;opacity:.6;flex:none}
+/* название, которое раз в 9 с мягко подсвечивается целиком (нужен data-t с тем же текстом; анимация в dvizhenie.css) */
+.v-name{position:relative;display:inline-block}
+.v-name[data-t]::after{content:attr(data-t);position:absolute;inset:0;color:#fff;opacity:0;pointer-events:none;
+  text-shadow:0 0 12px rgba(255,244,226,.7),0 0 3px rgba(255,255,255,.8)}
+.v-line{height:1px;background:var(--line);border:0;margin:0}
+
+/* ---------- 4. кнопки ---------- */
+.v-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:0 26px;border:1px solid rgba(var(--on),.35);
+  border-radius:0;background:transparent;color:var(--ink);font:500 11.5px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;text-decoration:none;
+  cursor:pointer;white-space:nowrap;transition:border-color .3s var(--ease),background-color .3s var(--ease),color .3s var(--ease),opacity .2s}
+.v-btn svg{width:17px;height:17px;flex:none}
+.v-btn.v-main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.v-btn.v-frame{border-color:var(--ink)}
+.v-btn.v-soft{border-color:rgba(var(--on),.5)}
+.v-btn.v-sm{min-height:40px;padding:0 18px;font-size:11px;letter-spacing:.22em}
+.v-btn.v-block{display:flex;width:100%}
+.v-btn:disabled,.v-btn[aria-disabled=true]{opacity:.35;cursor:default}
+@media (hover:hover){
+  .v-btn:hover{border-color:var(--ink)}
+  .v-btn.v-main:hover{opacity:.86}
+  .v-btn.v-frame:hover{background:var(--ink);color:var(--bg)}
+  .v-btn.v-soft:hover{background:rgba(var(--on),.08);border-color:rgba(var(--on),.85)}
+}
+/* ссылка "линия + слово": короткая черта перед словом, при наведении удлиняется */
+.v-ln{display:inline-flex;align-items:center;gap:14px;min-height:44px;padding:0;border:0;background:none;color:inherit;
+  font:500 11.5px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;text-decoration:none;cursor:pointer;white-space:nowrap}
+.v-ln::before{content:"";flex:none;width:34px;height:1px;background:currentColor;opacity:.7;transform-origin:0 50%;transition:transform .6s var(--ease),opacity .3s}
+.v-ln .v-cnt{opacity:.6;font-weight:400;font-size:10px;letter-spacing:.1em;transform:translateY(-5px);margin-left:-6px}
+@media (hover:hover){.v-ln:hover::before{transform:scaleX(1.7);opacity:1}}
+/* круглая кнопка-значок поверх фото (единственное круглое) */
+.v-ic{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(var(--on),.3);
+  background:rgba(var(--shade),.45);color:var(--ink);cursor:pointer;transition:background-color .3s,border-color .3s}
+.v-ic svg{width:18px;height:18px}
+@media (hover:hover){.v-ic:hover{background:rgba(var(--shade),.7);border-color:rgba(var(--on),.7)}}
+/* плитка мессенджера: значок над подписью */
+.v-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:68px;min-height:68px;padding:8px 6px;
+  border:1px solid rgba(var(--on),.32);background:none;color:var(--ink);text-decoration:none;font:400 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
+  transition:border-color .3s,background-color .3s}
+.v-tile svg{width:19px;height:19px}
+.v-tile.v-main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+@media (hover:hover){.v-tile:hover{border-color:var(--ink)}}
+.v-tiles{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- 5. тонкие линии вместо иконок ---------- */
+/* меню - две тонкие полоски */
+.v-burger{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:inherit;cursor:pointer;margin-right:-10px;padding:0}
+.v-burger i{display:block;width:24px;height:9px;border-top:1px solid currentColor;border-bottom:1px solid currentColor;transition:width .4s var(--ease)}
+@media (hover:hover){.v-burger:hover i{width:18px}}
+/* закрыть - тонкая длинная стрелка вправо (svg из js/vitrina.js: Vitrina.svg.close) */
+.v-close{flex:none;width:52px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:inherit;cursor:pointer;opacity:.85;
+  transition:opacity .3s,transform .4s var(--m-in)}
+.v-close svg{width:36px;height:22px}
+@media (hover:hover){.v-close:hover{opacity:1;transform:translate3d(4px,0,0)}}
+/* крестик - тоже тонкий */
+.v-x{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:inherit;cursor:pointer;opacity:.85}
+.v-x svg{width:22px;height:22px}
+/* подчёркивание, которое дорисовывается слева направо */
+.v-ul{position:relative;text-decoration:none}
+.v-ul::after{content:"";position:absolute;left:0;right:0;bottom:-.12em;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .6s var(--ease)}
+.v-ul.on::after,.v-ul[aria-current]::after,.v-ul[aria-selected=true]::after{transform:scaleX(1)}
+@media (hover:hover){.v-ul:hover::after{transform:scaleX(1)}}
+/* значки: только контур 1.5, цвет текста */
+.v-i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 6. шапка ---------- */
+.v-head{position:sticky;top:0;z-index:40;color:var(--ink)}
+.v-head::before{content:"";position:absolute;inset:0;background:rgba(15,15,14,.94);border-bottom:1px solid rgba(var(--on),.12);opacity:var(--hd);pointer-events:none}
+.v-light .v-head::before,.v-head.v-solid::before{background:var(--bg);border-bottom-color:var(--line)}
+.v-head.v-solid{--hd:1}
+.v-head-in{position:relative;display:flex;align-items:center;gap:clamp(14px,2.4vw,40px);padding:calc(14px + var(--st)) var(--pad) 14px}
+.v-brand{display:flex;align-items:center;gap:12px;min-width:0;margin-right:auto;color:inherit;text-decoration:none;background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+.v-brand i{flex:none;width:34px;height:34px;display:block}
+.v-brand i svg{width:100%;height:100%}
+.v-brand b{font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(19px,1.7vw,23px);line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.005em}
+.v-tabs{display:flex;gap:clamp(10px,1.8vw,28px)}
+.v-tabs a,.v-tabs button{position:relative;padding:12px 2px;background:none;border:0;cursor:pointer;font:500 11px/1 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:inherit;opacity:.82;text-decoration:none}
+.v-tabs a::after,.v-tabs button::after{content:"";position:absolute;left:2px;right:2px;bottom:6px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .6s var(--ease)}
+.v-tabs .on,.v-tabs [aria-current],.v-tabs [aria-selected=true]{opacity:1}
+.v-tabs .on::after,.v-tabs [aria-current]::after,.v-tabs [aria-selected=true]::after{transform:scaleX(1)}
+@media (hover:hover){.v-tabs a:hover,.v-tabs button:hover{opacity:1}.v-tabs a:hover::after,.v-tabs button:hover::after{transform:scaleX(1)}}
+@media (max-width:900px){.v-head .v-tabs,.v-head .v-hide-m{display:none}}
+@media (max-width:520px){.v-brand b{font-size:16px}.v-brand i{width:28px;height:28px}}
+
+/* ---------- 7. меню: полоса справа налево на полэкрана ---------- */
+.v-mshade{position:fixed;inset:0;z-index:79;display:none}
+html.v-mopen .v-mshade{display:block}
+.v-menu{position:fixed;top:0;bottom:0;right:0;z-index:80;width:50vw;min-width:min(250px,100vw);display:flex;flex-direction:column;
+  color:#EEE9E1;background:rgba(12,12,11,.74);border-left:1px solid rgba(238,233,225,.1);
+  transform:translate3d(100%,0,0);visibility:hidden;transition:transform .7s var(--m-out),visibility 0s linear .7s}
+.v-menu.on{transform:none;visibility:visible;transition:transform .8s var(--m-in)}
+@media (max-width:760px){.v-menu{width:min(78vw,420px)}}
+@media (max-width:520px){.v-menu{width:max(62vw,250px)}}
+html[data-q="0"] .v-menu{background:rgba(12,12,11,.9)}
+.v-mtop{display:flex;align-items:center;gap:16px;padding:calc(14px + var(--st)) clamp(18px,3vw,40px) 14px}
+.v-mtop .v-brand{flex:1}
+.v-mbody{flex:1;overflow-y:auto;padding:clamp(16px,5vh,56px) clamp(18px,3vw,40px) calc(26px + var(--sb))}
+.v-mnav{display:flex;flex-direction:column}
+.v-mnav>a,.v-mnav>button{display:block;width:100%;padding:clamp(15px,2.2vh,20px) 0;background:none;border:0;border-bottom:1px solid rgba(238,233,225,.16);
+  color:inherit;cursor:pointer;text-align:left;text-decoration:none;font:300 clamp(11px,1.05vw,13px)/1.2 var(--sans);letter-spacing:.34em;text-transform:uppercase;
+  opacity:0;transform:translate3d(0,-16px,0);transition:opacity .35s ease,transform .45s ease}
+.v-mnav>:first-child{border-top:1px solid rgba(238,233,225,.16)}
+.v-menu.on .v-mnav>*{opacity:1;transform:none;transition:opacity .6s ease,transform .8s var(--m-in);transition-delay:calc(.45s + var(--i,0) * .13s)}
+.v-mside{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));margin-top:clamp(22px,4vh,40px)}
+.v-mc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:62px;padding:4px 2px;border-left:1px solid rgba(238,233,225,.16);
+  color:rgba(238,233,225,.88);text-decoration:none;font:400 8.5px/1.1 var(--sans);letter-spacing:.12em;text-transform:uppercase;text-align:center;
+  opacity:0;transform:translate3d(0,-10px,0);transition:opacity .3s ease,transform .4s ease}
+.v-mc:first-child{border-left:0}
+.v-mc svg{width:17px;height:17px}
+.v-menu.on .v-mc{opacity:1;transform:none;transition:opacity .6s ease,transform .8s var(--m-in);transition-delay:calc(1.05s + var(--i,0) * .1s)}
+@media (hover:hover){.v-mnav>:hover,.v-mc:hover{color:#fff}}
+/* страница под меню прячется, видео-фон остаётся (элементы страницы помечаются .v-hide-menu или это прямые дети .v-page) */
+.v-page>*:not(.v-fon),.v-hide-menu{transition:opacity .45s ease}
+html.v-mopen .v-page>*:not(.v-fon):not(.v-menu):not(.v-mshade),html.v-mopen .v-hide-menu{opacity:0}
+
+/* ---------- 8. первый экран и видео-фон ---------- */
+.v-page{position:relative;min-height:100vh;min-height:100svh}
+.v-hero{position:relative;z-index:1;margin:0;padding:clamp(20px,6vh,60px) var(--pad) clamp(28px,6vh,64px);
+  min-height:calc(100vh - 76px);min-height:calc(100svh - 76px);display:flex;flex-direction:column;justify-content:center}
+.v-hero .v-lead{color:rgba(var(--on),.78)}
+.v-hero .v-h1{max-width:14em}
+.v-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(18px,4vw,56px);margin-top:clamp(26px,4.6vh,54px)}
+.v-fon{position:absolute;left:0;right:0;top:0;height:100vh;height:100lvh;z-index:0;overflow:hidden;pointer-events:none;background:var(--page)}
+.v-fon .v-kadr{position:absolute;top:0;left:0;width:100%;height:100%;background:#141413 center/cover no-repeat;opacity:0;transition:opacity 1.3s var(--ease)}
+.v-fon .v-kadr.rdy{opacity:1}
+.v-fon video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s var(--ease)}
+.v-fon.vid video{opacity:1}
+.v-fon .v-kadr::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34%;z-index:1;background:linear-gradient(180deg,rgba(15,15,14,0),var(--page))}
+.v-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,9,.66) 0,rgba(10,10,9,.3) 22%,rgba(10,10,9,.34) 55%,rgba(13,13,12,.72) 82%,var(--page) 100%)}
+.v-calm{position:absolute;inset:0;background:var(--page);opacity:0}
+/* тихий фон раздела: тёмные фото сменяются, тёплое пятно света переплывает (dvizhenie.css) */
+.v-quiet{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.v-quiet+*{position:relative;z-index:1}
+.v-quiet .v-ks{opacity:0}
+.v-quiet::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--page) 0,rgba(15,15,14,.82) 18%,rgba(15,15,14,.78) 82%,var(--page) 100%)}
+.v-ks{position:absolute;inset:-3%;background:center/cover no-repeat}
+
+/* ---------- 9. карточки и сетки ---------- */
+.v-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:26px 18px}
+.v-grid.v-step{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(26px,4vw,56px) clamp(16px,2.4vw,36px)}
+.v-grid.v-step>:nth-child(3n+2){margin-top:clamp(40px,8vh,96px)}
+@media (max-width:900px){.v-grid.v-step{grid-template-columns:repeat(2,minmax(0,1fr))}.v-grid.v-step>:nth-child(3n+2){margin-top:0}.v-grid.v-step>:nth-child(2n){margin-top:clamp(28px,6vh,60px)}}
+@media (max-width:640px){.v-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}}
+.v-card{display:block;color:inherit;text-decoration:none;background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0}
+.v-card .v-ph{position:relative;overflow:hidden;background:var(--card);aspect-ratio:4/3}
+.v-card.v-tall .v-ph{aspect-ratio:4/5}
+.v-card .v-ph img{width:100%;height:100%;object-fit:cover}
+.v-card .v-cap{margin-top:14px}
+.v-card .v-t{display:block;margin-top:6px;font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(17px,1.5vw,21px);line-height:1.2;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-decoration-thickness:1px;text-underline-offset:5px}
+.v-card .v-cap+.v-t{margin-top:6px}
+.v-card .v-ph+.v-t{margin-top:14px}
+@media (hover:hover){.v-card:hover .v-t{text-decoration:underline}.v-card:hover .v-ph img{opacity:.86}}
+@media (max-width:640px){.v-card .v-t{font-size:15.5px}}
+.v-box{background:var(--card);border:1px solid var(--line);padding:clamp(16px,2.6vw,26px)}
+/* цифра + подпись */
+.v-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px 0}
+.v-stats>div{border-top:1px solid var(--line);padding:18px 24px 0 0;font:500 11px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.v-stats b{display:block;font-family:var(--serif);font-weight:var(--serif-w,400);font-size:clamp(40px,5vw,64px);line-height:1;margin-bottom:10px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.v-stats b small{font-size:.42em;margin-left:4px;font-family:var(--sans);font-weight:300}
+.v-stats .v-up{color:var(--ok)}.v-stats .v-down{color:var(--err)}
+/* список "заголовок + пояснение" */
+.v-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.v-list>li{border-top:1px solid var(--line);padding:18px 0 20px}
+.v-list>li:last-child{border-bottom:1px solid var(--line)}
+.v-list b{display:block;font-size:15px;font-weight:500;margin-bottom:4px}
+.v-list p{margin:0;font-size:14.5px;line-height:1.6;color:var(--muted)}
+/* описание "подпись - значение" */
+.v-dl{display:grid;grid-template-columns:minmax(110px,max-content) 1fr;gap:10px 22px;margin:0}
+.v-dl dt{font:500 10.5px/1.6 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.v-dl dd{margin:0;font-size:14.5px;line-height:1.55}
+/* таблица */
+.v-table{width:100%;border-collapse:collapse;font-size:14.5px}
+.v-table th{text-align:left;font:500 10.5px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:0 14px 12px 0;border-bottom:1px solid var(--line)}
+.v-table td{padding:14px 14px 14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.v-table .v-num{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
+.v-scroll-x{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* метка состояния: точка + слово, без цветных плашек */
+.v-tag{display:inline-flex;align-items:center;gap:8px;font:500 10.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.v-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.v-tag.v-ok{color:var(--ok)}.v-tag.v-err{color:var(--err)}.v-tag.v-on{color:var(--ink)}
+
+/* ---------- 10. поля ввода ---------- */
+.v-field{display:grid;gap:8px;margin:0 0 18px}
+.v-field>span{font:500 10.5px/1.4 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.v-in{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:0;background:var(--bg2);color:var(--ink);
+  font:300 16px/1.4 var(--sans);letter-spacing:.01em;transition:border-color .3s;-webkit-appearance:none;appearance:none}
+.v-in::placeholder{color:var(--faint)}
+.v-in:focus{outline:0;border-color:var(--ink)}
+textarea.v-in{min-height:110px;resize:vertical}
+select.v-in{padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.v-in.v-bad{border-color:var(--err)}
+.v-hint{font-size:12.5px;color:var(--faint)}
+.v-hint.v-err{color:var(--err)}.v-hint.v-ok{color:var(--ok)}
+/* одно главное поле (код, пин): только линия снизу, крупные разреженные символы */
+.v-pin{width:100%;max-width:280px;padding:10px 0 12px;border:0;border-bottom:1px solid var(--line2);background:transparent;color:var(--ink);border-radius:0;
+  font:300 24px/1 var(--sans);letter-spacing:.4em;text-indent:.4em;text-align:center;transition:border-color .3s}
+.v-pin:focus{outline:0;border-bottom-color:var(--ink)}
+.v-pin::placeholder{color:var(--faint)}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--ink)}
+.v-check{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:15px}
+.v-check input{width:18px;height:18px;margin:0}
+/* переключатель из слов (сегменты) */
+.v-seg{display:inline-flex;border:1px solid var(--line);flex-wrap:wrap;justify-self:start;max-width:100%}
+.v-seg button{min-height:40px;padding:0 16px;background:none;border:0;border-left:1px solid var(--line);cursor:pointer;font:500 10.5px/1 var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--muted);transition:background-color .3s,color .3s}
+.v-seg button:first-child{border-left:0}
+.v-seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media (hover:hover){.v-seg button:hover{color:var(--ink)}.v-seg button[aria-pressed=true]:hover{color:var(--bg)}}
+
+/* ---------- 11. подсказки, нижняя панель, окно ---------- */
+.v-toast{position:fixed;left:50%;bottom:calc(24px + var(--sb));z-index:120;max-width:calc(100vw - 32px);padding:12px 18px;transform:translate3d(-50%,12px,0);opacity:0;
+  background:rgba(12,12,11,.72);border:1px solid rgba(241,238,232,.18);color:#F1EEE8;font:400 11.5px/1.4 var(--sans);letter-spacing:.08em;pointer-events:none;
+  transition:opacity .4s var(--ease),transform .5s var(--ease)}
+.v-toast.on{opacity:1;transform:translate3d(-50%,0,0)}
+.v-sheet{position:fixed;left:0;right:0;bottom:0;z-index:90;max-height:78vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);
+  padding:10px var(--pad) calc(26px + var(--sb));transform:translate3d(0,calc(100% - 64px - var(--sb)),0);transition:transform .6s var(--ease)}
+.v-sheet.on{transform:none}
+.v-grip{display:block;width:100%;height:30px;background:none;border:0;cursor:pointer;position:relative;margin-bottom:6px}
+.v-grip::before{content:"";position:absolute;left:50%;top:12px;width:44px;height:4px;margin-left:-22px;background:var(--line2)}
+.v-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:var(--pad);background:rgba(var(--shade),.7);opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.v-modal.on{opacity:1;visibility:visible;transition:opacity .45s var(--ease)}
+.v-modal>.v-box{width:min(460px,100%);background:var(--bg);transform:translate3d(0,14px,0);transition:transform .6s var(--ease)}
+.v-modal.on>.v-box{transform:none}
+
+/* ---------- 12. знак ожидания: тонкая линия с бликом (пока html.v-wait) ---------- */
+html.v-wait body::after{content:"";position:fixed;left:50%;top:50%;width:120px;height:1px;margin-left:-60px;z-index:300;pointer-events:none;
+  background:linear-gradient(90deg,transparent,currentColor,transparent) no-repeat 0 0/40% 100%,rgba(128,128,128,.25);color:var(--ink);
+  opacity:0;animation:v-load 1.2s ease-in-out .35s infinite,v-appear .4s ease .35s forwards}
+html.v-wait .v-show{opacity:0}
+.v-show{transition:opacity .9s var(--ease)}
+@keyframes v-load{from{background-position:-60% 0,0 0}to{background-position:160% 0,0 0}}
+@keyframes v-appear{from{opacity:0}to{opacity:1}}
+
+/* ---------- 13. подвал ---------- */
+.v-foot{position:relative;z-index:1;border-top:var(--hair);padding:28px var(--pad) calc(28px + var(--sb));display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;
+  font-size:11.5px;letter-spacing:.04em;color:var(--muted)}
+.v-foot a{color:inherit;text-decoration:none}
+@media (hover:hover){.v-foot a:hover{color:var(--ink)}}
+
+/* ---------- 14. работа (просмотр фото): стрелки, счётчик ---------- */
+.v-view{position:fixed;inset:0;z-index:95;background:var(--page);display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .6s var(--ease),visibility 0s .6s}
+.v-view.on{opacity:1;visibility:visible;transition:opacity .6s var(--ease)}
+.v-view-top{display:flex;align-items:center;gap:12px;padding:calc(10px + var(--st)) var(--pad) 10px}
+.v-view-top .v-h3{flex:1;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-view-ph{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0 var(--pad)}
+.v-view-ph img{max-width:100%;max-height:100%;object-fit:contain}
+.v-view-nav{display:flex;align-items:center;justify-content:center;gap:22px;padding:14px var(--pad) calc(80px + var(--sb))}
+.v-count{font:400 11px/1 var(--sans);letter-spacing:.2em;color:var(--muted);font-variant-numeric:tabular-nums;min-width:54px;text-align:center}

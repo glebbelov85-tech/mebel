@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru" class="v-wait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F0F0E">
+<title>Шаблон: галерея работ</title>
+<!-- Шаблон набора "Витрина": сетка работ с фильтром, просмотр фото на весь экран со стрелками и описанием снизу. -->
+<link rel="stylesheet" href="../css/shrifty.css">
+<link rel="stylesheet" href="../css/vitrina.css">
+<link rel="stylesheet" href="../css/temy.css">
+<link rel="stylesheet" href="../css/dvizhenie.css">
+<script src="../js/vitrina.js" defer></script>
+<style>
+  /* фильтр: карточки, которых нет в выбранной комнате, прячутся */
+  .v-card[hidden]{display:none}
+  #opis{z-index:97}
+</style>
+</head>
+<body>
+<div class="v-page">
+  <header class="v-head v-solid">
+    <div class="v-head-in">
+      <a class="v-brand" href="lending.html"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9"><use href="#i-mark"/></svg></i><b>Студия Норд</b></a>
+      <button class="v-burger" type="button" aria-label="Меню" data-v-menu="menu"><i></i></button>
+    </div>
+  </header>
+
+  <main class="v-sec" style="padding-top:clamp(28px,6vh,72px)">
+    <div class="v-wrap">
+      <a class="v-ln" href="lending.html" style="margin-bottom:18px">На главную</a>
+      <span class="v-eye">24 работы</span>
+      <h1 class="v-h1 v-big" data-v-words="0.2">Все работы</h1>
+      <nav class="v-tabs" id="filtr" aria-label="Комнаты" style="flex-wrap:wrap;margin:clamp(18px,3vh,30px) 0 clamp(28px,5vh,48px)">
+        <button type="button" class="on" data-k="">Все</button><button type="button" data-k="kuhnya">Кухни</button><button type="button" data-k="gostinaya">Гостиные</button><button type="button" data-k="spalnya">Спальни</button>
+      </nav>
+      <div class="v-grid" data-v-gal>
+        <a class="v-card v-rv" href="#" data-k="gostinaya" data-full="../media/foto-1.jpg" data-title="Стеллаж во всю стену" data-mat="Дуб, масло" data-razm="3200 x 2700 мм" data-god="2025"><div class="v-ph"><img src="../media/foto-1.jpg" alt="" loading="lazy"></div><span class="v-cap">Гостиная</span><span class="v-t">Стеллаж во всю стену</span></a>
+        <a class="v-card v-rv" href="#" data-k="kuhnya" data-full="../media/foto-4.jpg" data-title="Кухня с островом" data-mat="МДФ, эмаль" data-razm="4100 мм" data-god="2025"><div class="v-ph"><img src="../media/foto-4.jpg" alt="" loading="lazy"></div><span class="v-cap">Кухня</span><span class="v-t">Кухня с островом</span></a>
+        <a class="v-card v-rv" href="#" data-k="spalnya" data-full="../media/foto-3.jpg" data-title="Гардероб с подсветкой" data-mat="ЛДСП, стекло" data-razm="2400 x 2600 мм" data-god="2024"><div class="v-ph"><img src="../media/foto-3.jpg" alt="" loading="lazy"></div><span class="v-cap">Спальня</span><span class="v-t">Гардероб с подсветкой</span></a>
+        <a class="v-card v-rv" href="#" data-k="kuhnya" data-full="../media/foto-9.jpg" data-title="Летняя кухня" data-mat="Камень, тик" data-razm="5200 мм" data-god="2024"><div class="v-ph"><img src="../media/foto-9.jpg" alt="" loading="lazy"></div><span class="v-cap">Кухня</span><span class="v-t">Летняя кухня</span></a>
+        <a class="v-card v-rv" href="#" data-k="gostinaya" data-full="../media/foto-8.jpg" data-title="Тумба под ТВ" data-mat="Шпон ореха" data-razm="2800 мм" data-god="2025"><div class="v-ph"><img src="../media/foto-8.jpg" alt="" loading="lazy"></div><span class="v-cap">Гостиная</span><span class="v-t">Тумба под ТВ</span></a>
+        <a class="v-card v-rv" href="#" data-k="spalnya" data-full="../media/foto-2.jpg" data-title="Кровать с нишами" data-mat="Дуб" data-razm="1800 x 2000 мм" data-god="2023"><div class="v-ph"><img src="../media/foto-2.jpg" alt="" loading="lazy"></div><span class="v-cap">Спальня</span><span class="v-t">Кровать с нишами</span></a>
+        <a class="v-card v-rv" href="#" data-k="gostinaya" data-full="../media/foto-7.jpg" data-title="Шкаф в нишу" data-mat="МДФ, шпон" data-razm="1900 x 2700 мм" data-god="2025"><div class="v-ph"><img src="../media/foto-7.jpg" alt="" loading="lazy"></div><span class="v-cap">Гостиная</span><span class="v-t">Шкаф в нишу</span></a>
+        <a class="v-card v-rv" href="#" data-k="kuhnya" data-full="../media/foto-6.jpg" data-title="Кухня у бассейна" data-mat="Компакт-плита" data-razm="3000 мм" data-god="2024"><div class="v-ph"><img src="../media/foto-6.jpg" alt="" loading="lazy"></div><span class="v-cap">Кухня</span><span class="v-t">Кухня у бассейна</span></a>
+      </div>
+    </div>
+  </main>
+  <footer class="v-foot"><span>Студия Норд, 2026</span><a href="../">Набор стилей "Витрина"</a></footer>
+</div>
+
+<!-- описание работы: нижняя панель с одной ручкой (показывается вместе с просмотром фото) -->
+<div class="v-sheet" id="opis" hidden>
+  <button class="v-grip" type="button" aria-label="Описание" aria-expanded="false"></button>
+  <h2 class="v-h3" id="oT"></h2>
+  <dl class="v-dl" style="margin:14px 0 22px"><dt>Материал</dt><dd id="oM"></dd><dt>Размер</dt><dd id="oR"></dd><dt>Год</dt><dd id="oG"></dd></dl>
+  <button class="v-btn v-soft v-block" type="button" onclick="Vitrina.toast('Здесь откроется мессенджер')">Обсудить такую же</button>
+</div>
+
+<div class="v-menu" id="menu" aria-label="Меню">
+  <div class="v-mtop"><span class="v-brand"><b>Студия Норд</b></span><button class="v-close" type="button"></button></div>
+  <div class="v-mbody">
+    <nav class="v-mnav"><a href="lending.html">Главная</a><a href="galereya.html">Работы</a><a href="dashboard.html">Дашборд</a><a href="sluzhebnye.html">Служебные экраны</a></nav>
+    <div class="v-mside">
+      <a class="v-mc" href="#"><svg class="v-i"><use href="#i-wa"/></svg>WhatsApp</a>
+      <a class="v-mc" href="#"><svg class="v-i"><use href="#i-tg"/></svg>Telegram</a>
+      <a class="v-mc" href="tel:+70000000000"><svg class="v-i"><use href="#i-tel"/></svg>Позвонить</a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // фильтр по комнатам
+  var f = document.getElementById("filtr");
+  f.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    f.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll("[data-v-gal] .v-card").forEach(function (c) { c.hidden = !!b.dataset.k && c.dataset.k !== b.dataset.k; });
+  });
+  // описание работы рядом с просмотром фото
+  var sh = document.getElementById("opis"), cur = null;
+  function fill(c) {
+    document.getElementById("oT").textContent = c.dataset.title;
+    document.getElementById("oM").textContent = c.dataset.mat;
+    document.getElementById("oR").textContent = c.dataset.razm;
+    document.getElementById("oG").textContent = c.dataset.god;
+  }
+  document.addEventListener("v:gal-open", function (e) {
+    var view = e.detail.view, list = [].slice.call(document.querySelectorAll("[data-v-gal] [data-full]:not([hidden])"));
+    sh.hidden = false; sh.classList.remove("on");
+    fill(list[e.detail.index]);
+    if (!view._obs) { // при листании обновляем описание по счётчику
+      view._obs = new MutationObserver(function () { var n = parseInt(view.querySelector(".v-count").textContent, 10) - 1; var l = [].slice.call(document.querySelectorAll("[data-v-gal] [data-full]:not([hidden])")); if (l[n]) fill(l[n]); });
+      view._obs.observe(view.querySelector(".v-count"), { childList: true });
+    }
+  });
+  document.addEventListener("v:gal-close", function () { sh.classList.remove("on"); sh.hidden = true; });
+});
+</script>
+</body>
+</html>
