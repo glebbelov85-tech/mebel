@@ -1,0 +1,25 @@
+/* Мебельщик: стили моста (подсказки, окно ключа). Подключается на каждой странице приложения. */
+.mb-app .ms-start{display:none!important}
+#mbToast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;display:flex;align-items:center;gap:10px;max-width:min(560px,calc(100vw - 24px));padding:12px 10px 12px 16px;border-radius:14px;background:#24302c;color:#fff;font:500 14.5px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+#mbToast span{flex:1;min-width:0}
+#mbToast button{flex:none;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:#d9b48a;color:#24302c;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
+#mbToast button.mb-x{min-width:38px;padding:0;background:transparent;color:#fff;font-size:22px;opacity:.75}
+#mbKey,#mbOver{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,24,22,.55);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#2b2622}
+#mbOver{background:rgba(20,24,22,.82)}
+.mb-card{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fffdf9;border-radius:18px;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mb-card>b{display:block;font-size:18px;margin-bottom:8px}
+.mb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.mb-head b{font-size:18px}
+.mb-card .mb-x{min-width:40px;min-height:40px;border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#7a7068}
+.mb-lab{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+.mb-lab textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border:1px solid #d8cfc4;border-radius:12px;font:14px/1.4 Consolas,"JetBrains Mono",monospace;resize:vertical;background:#fff;color:#2b2622}
+.mb-err{color:#b3261e;font-weight:600;margin:6px 0}
+.mb-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mb-btn{min-height:42px;padding:0 16px;border:1px solid #d8cfc4;border-radius:12px;background:#fff;color:#2b2622;font:600 14.5px/1 system-ui,sans-serif;cursor:pointer}
+.mb-btn.mb-p{background:#24302c;border-color:#24302c;color:#fff}
+.mb-btn:focus-visible,.mb-x:focus-visible{outline:2px solid #d9b48a;outline-offset:2px}
+.mb-small{margin:14px 0 0;color:#7a7068;font-size:12.5px}
+.mb-badge{margin-left:auto;min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid rgba(217,180,138,.6);background:rgba(217,180,138,.14);color:#f3e6d6;font:600 12.5px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.mb-badge.mb-expired{background:#d9b48a;color:#24302c}
+.mb-badge.mb-pro{border-color:transparent;background:rgba(255,255,255,.1)}
+@media(max-width:520px){.mb-badge{font-size:11.5px;padding:4px 10px}}
