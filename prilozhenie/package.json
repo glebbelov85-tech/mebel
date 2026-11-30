@@ -1,0 +1,23 @@
+{
+  "name": "mebelshik",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Мебельщик: замер, расчёт, КП - сборка приложения из сайта",
+  "scripts": {
+    "www": "python3 build_app.py"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3",
+    "@e965/xlsx": "^0.20.3",
+    "@fontsource/golos-text": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "pdfjs-dist": "^3.11.174",
+    "three": "^0.187.0",
+    "three180": "npm:three@^0.180.0"
+  }
+}

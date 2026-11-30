@@ -1,0 +1,55 @@
+{
+  "name": "mebelshik-pro",
+  "productName": "Мебельщик Pro",
+  "version": "1.0.0",
+  "description": "Мебельщик Pro: замер, расчёт, КП, раскрой и учёт заказов для мебельщика",
+  "author": "Наумов.soft",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "www": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.cpSync('../www/windows','www',{recursive:true})\"",
+    "dist": "npm run www && electron-builder --win dir --x64 && makensis -V2 installer.nsi"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ru.naumov.mebelshik.pro",
+    "productName": "Мебельщик Pro",
+    "copyright": "© 2026 Наумов.soft",
+    "artifactName": "Mebelshik-Pro-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "license.js",
+      "www/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "executableName": "Mebelshik",
+      "legalTrademarks": "Наумов.soft"
+    },
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ]
+  }
+}

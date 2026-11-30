@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Заставка до Android 12: тёмно-зелёный фон и знак по центру (не растягивается) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/mb_dark" />
+    <item><bitmap android:gravity="center" android:src="@drawable/splash_znak" /></item>
+</layer-list>

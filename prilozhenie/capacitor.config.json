@@ -1,0 +1,20 @@
+{
+  "appId": "ru.naumov.mebelshik",
+  "appName": "Мебельщик",
+  "webDir": "www/android",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "backgroundColor": "#24302c",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "style": "DARK"
+    }
+  }
+}

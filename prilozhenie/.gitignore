@@ -1,0 +1,8 @@
+node_modules/
+www/
+magazin/skrinshoty-pc/
+android/app/src/main/assets/public/
+*.p12
+*.jks
+*.pem
+keystore.properties
