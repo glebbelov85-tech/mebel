@@ -484,7 +484,7 @@
     if (!VIDS.length && !preview) { sec.hidden = true; $("tnVideo").hidden = true; return; }
     sec.hidden = false; $("tnVideo").hidden = false;
     if (!VIDS.length) {
-      $("reelsSub").textContent = "Здесь будут короткие вертикальные видео мастера: как идёт работа, монтаж, обзор готовой мебели. Достаточно ссылки на ролик в ВК, YouTube или Rutube.";
+      $("reelsSub").textContent = "Здесь будут короткие вертикальные видео мастера: как идёт работа, монтаж, обзор готовой мебели.";
       row.innerHTML = [["Здесь будут видео мастера", "процесс работы"], ["Монтаж", "как собираем на месте"], ["Готовая мебель", "обзор в квартире у клиента"], ["Детали", "фурнитура, подсветка, механизмы"]].map(function (t, i) {
         return '<div class="reel ph-empty" style="--i:' + i + '"><span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(t[0]) + "</b><span>" + esc(t[1]) + "</span></span></div>";
       }).join("");
