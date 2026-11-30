@@ -738,7 +738,7 @@
   function vOtzyvy() {
     var L = otzList();
     var h = '<section role="tabpanel"><h1>Отзывы</h1><p class="lead">Клиент пишет отзыв на сайте - он приходит вам в WhatsApp. Перепечатывать ничего не нужно:</p>' +
-      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото из чата сохраните в галерею и добавьте кнопкой «Добавить фото» в карточке отзыва. Видео от клиента выложите в ВК, YouTube или Rutube и добавьте кнопкой «Ссылка на видео» (файлом - только ролик до 30 секунд).</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
+      '<ol class="how" style="margin-top:0"><li>В WhatsApp нажмите на сообщение с отзывом и подержите - «Копировать».</li><li>Здесь нажмите «Вставить из WhatsApp»: имя, текст и откуда узнал заполнятся сами. Контакт клиента на сайте не показывается.</li><li>Фото из чата сохраните в галерею и добавьте кнопкой «Добавить фото» в карточке отзыва. К отзывам - только фото, без видео.</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты отзыв на витрине.</li></ol>' +
       '<div class="eyebrow">Новый отзыв</div><div class="card"><div class="f"><label for="oPaste">Сообщение из WhatsApp</label><textarea id="oPaste" rows="4" placeholder="Нажмите на сообщение в WhatsApp - «Копировать» - и вставьте сюда"></textarea></div>' +
       '<div class="btns">' + (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn" id="oClip">Вставить из WhatsApp</button>' : "") + '<button type="button" class="btn' + (navigator.clipboard && navigator.clipboard.readText ? " l" : "") + '" id="oParse">Разобрать и добавить</button><button type="button" class="btn l" id="oNew">Написать вручную</button></div></div>' +
       '<div class="eyebrow">Отзывы на сайте' + (L.length ? " · " + L.length : "") + '</div>' +
@@ -746,17 +746,17 @@
       L.map(function (o, i) {
         var nm = (o.media || []).filter(function (m) { return m.st === "ok"; }).length + (o.foto || []).length + (o.video || []).length;
         if (OTZ_OPEN !== o.id) return '<div class="card otzc otzs" data-oi="' + i + '"><button type="button" class="otzh" data-oo="' + esc(o.id) + '"><b>' + esc(o.imya || "Без имени") + "</b><span>" + esc((o.tekst || "").slice(0, 120)) + ((o.tekst || "").length > 120 ? "..." : "") + "</span><small>" +
-          [o.data ? o.data.split("-").reverse().join(".") : "", nm ? nm + " фото/видео" : "", o.otvet ? "есть ответ" : "без ответа"].filter(Boolean).join(" · ") + "</small></button></div>";
+          [o.data ? o.data.split("-").reverse().join(".") : "", nm ? nm + ((o.video || []).length ? " фото/видео" : " фото") : "", o.otvet ? "есть ответ" : "без ответа"].filter(Boolean).join(" · ") + "</small></button></div>";
         return '<div class="card otzc" data-oi="' + i + '"><div class="g2">' +
           '<div class="f"><label>Имя и фамилия</label><input data-o="imya" value="' + esc(o.imya) + '"></div>' +
           '<div class="f"><label>Дата</label><input type="date" data-o="data" value="' + esc(o.data) + '"></div>' +
           '<div class="f"><label>Откуда узнал(а)</label><input data-o="otkuda" value="' + esc(o.otkuda) + '" placeholder="По рекомендации знакомых"></div>' +
           '<div class="f"><label>Контакт</label><input data-o="kontakt" value="' + esc(o.kontakt || "") + '"><small>Только для вас, на сайт не попадает.</small></div></div>' +
           '<div class="f"><label>Отзыв</label><textarea data-o="tekst" rows="6">' + esc(o.tekst) + "</textarea></div>" +
-          ((o.foto || []).length || (o.video || []).length ? '<div class="mh">Фото и видео на сайте</div><div class="media cur">' +
+          ((o.foto || []).length || (o.video || []).length ? '<div class="mh">' + ((o.video || []).length ? "Фото и видео на сайте" : "Фото на сайте") + '</div><div class="media cur">' +
             (o.foto || []).map(function (f, j) { return '<div class="m"><img src="' + esc(f.src) + '" alt=""><button type="button" class="x" data-ofx="' + j + '" aria-label="Убрать фото">' + IC_X + "</button></div>"; }).join("") +
             (o.video || []).map(function (v, j) { var l = v.fajl ? null : vidLink(v.ssylka) || { site: "" }; return '<div class="m' + (l ? " lk" : "") + '">' + (l ? lnkTile(l.site, l.thumb) : (v.oblozhka ? '<img src="' + esc(v.oblozhka) + '" alt="">' : "") + '<span class="tip">Видео</span>') + '<button type="button" class="x" data-ovx="' + j + '" aria-label="Убрать видео">' + IC_X + "</button></div>"; }).join("") + "</div>" : "") +
-          '<div class="mh">' + ((o.foto || []).length || (o.video || []).length ? "Добавить ещё" : "Фото и видео от клиента") + '</div><div class="media"></div>' + lnkHTML() + '<div class="btns"><span class="btn sm l file">Добавить фото<input type="file" accept="image/*,video/*" multiple data-oadd></span><button type="button" class="btn sm l" data-lnkon>Ссылка на видео</button></div>' +
+          '<div class="mh">' + ((o.foto || []).length || (o.video || []).length ? "Добавить ещё" : "Фото от клиента") + '</div><div class="media"></div><div class="btns"><span class="btn sm l file">Добавить фото<input type="file" accept="image/*" multiple data-oadd></span></div>' +
           '<div class="f" style="margin-top:16px"><label>Ваш ответ</label><textarea data-o="otvet" rows="3" placeholder="Спасибо за отзыв! ...">' + esc(o.otvet) + "</textarea><small>Ответ будет виден под отзывом. Можно не писать.</small></div>" +
           '<div class="btns"><button type="button" class="btn sm" data-oc>Свернуть</button><button type="button" class="btn l sm" data-odel>Удалить отзыв</button></div></div>';
       }).join("") + "</section>";
@@ -778,14 +778,16 @@
     [].forEach.call(document.querySelectorAll("[data-oo]"), function (b) { b.onclick = function () { OTZ_OPEN = b.getAttribute("data-oo"); vOtzyvy(); var c = document.querySelector(".otzc:not(.otzs)"); if (c) c.scrollIntoView({ block: "start" }); }; });
     [].forEach.call(document.querySelectorAll(".otzc:not(.otzs)"), function (card) {
       var o = L[+card.getAttribute("data-oi")]; card._w = o; o.media = o.media || [];
-      drawMedia(card, o.media); bindLnk(card, o.media, function () { drawMedia(card, o.media); });
+      drawMedia(card, o.media); // к отзывам с 2026-11-30 только фото (решение мастера); старые видео отзывов можно убрать крестиком
       [].forEach.call(card.querySelectorAll("[data-o]"), function (e) { e.addEventListener("input", function () { o[e.getAttribute("data-o")] = e.value; save(); }); });
       [].forEach.call(card.querySelectorAll("[data-ofx]"), function (b) { b.onclick = function () { o.foto.splice(+b.getAttribute("data-ofx"), 1); save(); vOtzyvy(); }; });
       [].forEach.call(card.querySelectorAll("[data-ovx]"), function (b) { b.onclick = function () { o.video.splice(+b.getAttribute("data-ovx"), 1); save(); vOtzyvy(); }; });
       card.querySelector("[data-oadd]").onchange = function () {
         var fs = [].slice.call(this.files); this.value = "";
-        fs.reduce(function (p, f) { return p.then(function () { return /^video\//.test(f.type) ? addVideo(f, o.media, card, "otzyv") : addPhoto(f, o.media, card); }); }, Promise.resolve())
-          .then(function () { toast(o.media.some(function (m) { return m.st === "err"; }) ? "Готово, но не всё получилось - см. отметки" : "Добавлено"); });
+        var nv = fs.filter(function (f) { return !/^image\//.test(f.type); }).length; fs = fs.filter(function (f) { return /^image\//.test(f.type); });
+        if (!fs.length) { if (nv) toast("К отзыву добавляются только фото - видео пропущено", 4000); return; }
+        fs.reduce(function (p, f) { return p.then(function () { return addPhoto(f, o.media, card); }); }, Promise.resolve())
+          .then(function () { toast(o.media.some(function (m) { return m.st === "err"; }) ? "Готово, но не всё получилось - см. отметки" : nv ? "Фото добавлены. Видео к отзыву не добавляется" : "Добавлено", nv ? 4000 : undefined); });
       };
       card.querySelector("[data-oc]").onclick = function () { OTZ_OPEN = null; vOtzyvy(); };
       card.querySelector("[data-odel]").onclick = function () {

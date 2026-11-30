@@ -1,6 +1,6 @@
 /* "Оставить отзыв" (пробная главная Краснодара, 2026-11-27, по голосовым мастера).
    Форма: имя и фамилия (обязательно), текст (написать или вставить), откуда узнали, контакт (видит только мастер,
-   на сайт не попадает), фото и видео готовой мебели.
+   на сайт не попадает), фото готовой мебели (с 2026-11-30 только фото, без видео - решение мастера).
    У сайта нет своего сервера, поэтому отзыв уходит мастеру в WhatsApp: на телефоне - через меню "Поделиться" вместе
    с фото и видео, иначе - текстом в чат мастера (фото человек прикладывает в тот же чат). Мастер вставляет сообщение
    в Мастерскую (вкладка "Отзывы"), поля заполняются сами; там же он правит, удаляет и отвечает. На сайт отзыв попадает
@@ -13,7 +13,7 @@
   var MAXF = 10;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
-  window.KrOtzyv = { METKI: { zag: "Отзыв для сайта", imya: "Имя:", otkuda: "Откуда узнал(а):", kontakt: "Контакт:", tekst: "Отзыв:", media: "Фото и видео:" } };
+  window.KrOtzyv = { METKI: { zag: "Отзыв для сайта", imya: "Имя:", otkuda: "Откуда узнал(а):", kontakt: "Контакт:", tekst: "Отзыв:", media: "Фото:" } };
 
   var css = [
     ".kotz{position:fixed;inset:0;z-index:80;background:#0F0F0E;color:#F1EEE8;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}",
@@ -68,7 +68,7 @@
       OTK.map(function (o, i) { return '<label class="rad"><input type="radio" name="kotzO" value="' + esc(o) + '"' + (d.o === o ? " checked" : "") + ">" + esc(o) + "</label>"; }).join("") +
       '<label class="rad"><input type="radio" name="kotzO" value="*"' + (d.o === "*" ? " checked" : "") + '>Другое</label><input type="text" id="kotzDr" maxlength="80" placeholder="Напишите, откуда" value="' + esc(d.dr || "") + '"' + (d.o === "*" ? "" : " hidden") + "></fieldset>" +
       '<label class="f"><span class="lb">Телефон или ник для связи</span><input type="text" id="kotzK" autocomplete="tel" maxlength="60" value="' + esc(d.k || "") + '"><small>Увидит только мастер, на сайте не показывается. Можно не заполнять.</small></label>' +
-      '<div class="f" style="margin-bottom:24px"><span class="lb">Фото и видео готовой мебели</span><label class="add"><input type="file" id="kotzF" accept="image/*,video/*" multiple>+ Добавить фото или видео</label><div class="med" id="kotzM"></div></div>' +
+      '<div class="f" style="margin-bottom:24px"><span class="lb">Фото готовой мебели</span><label class="add"><input type="file" id="kotzF" accept="image/*" multiple>+ Добавить фото</label><div class="med" id="kotzM"></div></div>' +
       '<button type="button" class="go" id="kotzGo">Отправить мастеру</button><p class="err" id="kotzE" role="alert"></p>' +
       '<p class="how">Отзыв уйдёт мастеру в WhatsApp' + (WA ? " (" + esc(nice(WA)) + ")" : "") + '. Если откроется меню «Поделиться» - выберите WhatsApp и чат мастера.</p></div>';
     ov.querySelector(".kotz-x").onclick = close;
@@ -77,8 +77,9 @@
     [].forEach.call(ov.querySelectorAll("[name=kotzO]"), function (r) { r.onchange = function () { $("kotzDr").hidden = r.value !== "*" || !r.checked; if (r.value === "*") $("kotzDr").focus(); keep(); }; });
     $("kotzF").onchange = function () {
       var fs = [].slice.call(this.files); this.value = "";
-      fs.forEach(function (f) { if (FILES.length < MAXF && /^(image|video)\//.test(f.type)) FILES.push(f); });
-      if (FILES.length >= MAXF) $("kotzE").textContent = "Можно до " + MAXF + " файлов."; else $("kotzE").textContent = "";
+      var vid = 0;
+      fs.forEach(function (f) { if (/^image\//.test(f.type)) { if (FILES.length < MAXF) FILES.push(f); } else vid++; });
+      $("kotzE").textContent = vid ? "К отзыву можно приложить только фото." : FILES.length >= MAXF ? "Можно до " + MAXF + " фото." : "";
       drawM();
     };
     $("kotzGo").onclick = send;
@@ -100,9 +101,9 @@
   }
   function text(v) {
     var m = window.KrOtzyv.METKI, otk = v.o === "*" ? v.dr : v.o;
-    var n = FILES.filter(function (f) { return /^image/.test(f.type); }).length, nv = FILES.length - n;
+    var n = FILES.length;
     return m.zag + (M.imya ? " «" + M.imya + "»" : "") + "\n" + m.imya + " " + v.n + "\n" + (otk ? m.otkuda + " " + otk + "\n" : "") + (v.k ? m.kontakt + " " + v.k + "\n" : "") +
-      (FILES.length ? m.media + " " + (n ? n + " фото" : "") + (n && nv ? ", " : "") + (nv ? nv + " видео" : "") + "\n" : "") + m.tekst + "\n" + v.t;
+      (FILES.length ? m.media + " " + n + "\n" : "") + m.tekst + "\n" + v.t;
   }
   function send() {
     var v = val(), e = $("kotzE");
@@ -127,7 +128,7 @@
     try { sessionStorage.removeItem(KEY); } catch (e) {}
     var left = FILES.length && !shared;
     ov.innerHTML = '<div class="kotz-in"><div class="kotz-top"><i></i><button type="button" class="kotz-x" aria-label="Закрыть">&times;</button></div><div class="done"><i class="orn"></i>' +
-      '<h2 id="kotzT">Спасибо!</h2><p>' + (left ? "Текст отзыва открылся в чате с мастером. Отправьте его и приложите туда же фото и видео." : shared || !wa ? "Отзыв появится на сайте после того, как мастер его посмотрит." : "В чате с мастером открылось готовое сообщение - нажмите «Отправить». Отзыв появится на сайте после того, как мастер его посмотрит.") + "</p>" +
+      '<h2 id="kotzT">Спасибо!</h2><p>' + (left ? "Текст отзыва открылся в чате с мастером. Отправьте его и приложите туда же фото." : shared || !wa ? "Отзыв появится на сайте после того, как мастер его посмотрит." : "В чате с мастером открылось готовое сообщение - нажмите «Отправить». Отзыв появится на сайте после того, как мастер его посмотрит.") + "</p>" +
       (wa ? '<button type="button" class="go" id="kotzWa">' + (shared ? "Не отправилось? Открыть чат" : "Открыть чат с мастером") + "</button>" : "") +
       '<button type="button" class="go go2" id="kotzCp">Скопировать текст отзыва</button><button type="button" class="go go2" id="kotzOk">Вернуться на сайт</button></div></div>';
     ov.querySelector(".kotz-x").onclick = close; $("kotzOk").onclick = close;
