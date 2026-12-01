@@ -298,13 +298,13 @@
     [].forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.setAttribute("aria-selected", b.getAttribute("data-t") === t); });
     var nav = document.querySelector(".tabs"), sb = nav && nav.querySelector('[aria-selected="true"]'); // на телефоне вкладки не влезают - показать выбранную
     if (sb && (sb.offsetLeft < nav.scrollLeft || sb.offsetLeft + sb.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollLeft = sb.offsetLeft - 16;
-    ({ master: vMaster, lenta: vLenta, komnaty: vKomnaty, otzyvy: vOtzyvy, znak: vZnak, fon: vFon, shrift: vShrift, ceny: vCeny, paket: vPaket, pomosh: vPomosh })[t]();
+    ({ master: vMaster, lenta: vLenta, rol: vRol, komnaty: vKomnaty, otzyvy: vOtzyvy, znak: vZnak, fon: vFon, shrift: vShrift, ceny: vCeny, paket: vPaket, pomosh: vPomosh })[t]();
     scrollTo(0, 0);
   }
   function counts() {
     var n = 0; S.novye.concat(S.k).forEach(function (w) { n += (w.media || []).filter(function (m) { return m.st === "ok"; }).length; });
     $("cntL").textContent = n || "";
-    var c = changes(), ch = c.m + c.k + (c.logo ? 1 : 0) + n + c.raboty + c.pravka + c.skryt + c.vernut + (c.znak ? 1 : 0) + c.fon + c.komn + c.shrift + c.kalk + c.udalF + c.tochki + c.udalW + c.otz;
+    var c = changes(), ch = c.m + c.k + (c.logo ? 1 : 0) + n + c.raboty + c.pravka + c.skryt + c.vernut + (c.znak ? 1 : 0) + c.fon + c.komn + c.shrift + c.kalk + c.udalF + c.tochki + c.udalW + c.otz + c.rol;
     $("cntP").textContent = ch || "";
   }
 
@@ -479,7 +479,7 @@
   function vLenta() {
     var opts = (D.raboty || []).map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.nazvanie) + "</option>"; }).join("");
     var SL = window.KR_SLOJ || {}, hid = (SL.skryt || []).filter(function (id) { return !workById(id); });
-    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото с телефона - водяной знак впечатается сам. Видео выкладывайте в ВК, YouTube или Rutube и добавляйте кнопкой «Ссылка на видео»: на сайте оно откроется прямо в карточке работы. Файлом можно добавить только короткий ролик до 30 секунд.</p>' +
+    $("main").innerHTML = '<section role="tabpanel"><h1>Работы</h1><p class="lead">Добавляйте фото с телефона - водяной знак впечатается сам. Видео выкладывайте в ВК, YouTube или Rutube и добавляйте кнопкой «Ссылка на видео»: на сайте оно откроется прямо в карточке работы. Файлом можно добавить только короткий ролик до 30 секунд.</p><p class="note">Видео для ленты внизу главной (монтаж, процесс, обзоры) добавляйте во вкладке <a href="#" id="toRol">«Лента»</a> - тогда оно не появится среди работ.</p>' +
       (videoOk() ? "" : '<p class="note">Этот браузер не умеет записывать видео со знаком - фото добавляются как обычно. Для видео откройте Мастерскую в <b>Chrome</b> или <b>Safari 15+</b>.</p>') +
       '<div class="eyebrow">Новые работы</div><div id="nw">' + S.novye.map(function (w, i) { return workCard(w, true, i); }).join("") + "</div>" +
       '<div class="btns"><button type="button" class="btn" id="addW">Новая работа</button></div>' +
@@ -489,6 +489,7 @@
         var back = (S.vernut || []).indexOf(id) >= 0;
         return '<div class="row"><span class="sp"><b>' + esc((SL.imena || {})[id] || "Работа") + "</b>" + (back ? "<br><span>Вернётся после публикации</span>" : "") + '</span><button type="button" class="btn l sm" data-vernut="' + esc(id) + '">' + (back ? "Оставить скрытой" : "Вернуть") + "</button></div>";
       }).join("") + "</div></div>" : "") + "</section>";
+    $("toRol").onclick = function (e) { e.preventDefault(); go("rol"); };
     S.novye.forEach(function (w, i) { bindCard(document.querySelector('[data-card="n' + i + '"]'), w, true, i); });
     S.k.forEach(function (w, i) { bindCard(document.querySelector('[data-card="k' + i + '"]'), w, false, i); });
     $("addW").onclick = function () { var k = (ordRooms()[0] || {}).id || ""; S.novye.push({ id: "ms-" + uid(), nazvanie: "", komnata: k, rasskaz: "", media: [] }); save(); vLenta(); var c = document.querySelector('[data-card="n' + (S.novye.length - 1) + '"] input'); if (c) c.focus(); };
@@ -804,6 +805,133 @@
     var c = document.querySelector(".otzc:not(.otzs)"); if (c) { c.scrollIntoView({ block: "start" }); var n = c.querySelector('[data-o="' + (o.imya ? "tekst" : "imya") + '"]'); if (n) n.focus({ preventScroll: true }); }
   }
 
+  // ---------- Лента (2026-12-01, голосовые мастера) ----------
+  // Видео внизу главной, под домом. Живёт отдельно от работ: эти видео не попадают в комнаты, а видео работ - в ленту.
+  // Главный путь - ссылка на ВК, YouTube, Rutube (по желанию с обложкой из галереи), запасной - короткий ролик файлом.
+  // Черновик - S.rol: весь список ленты (как будет на сайте), свежие сверху. Нет S.rol - ленту не трогали.
+  // Элементы: опубликованные { id, nazvanie, ssylka | fajl, oblozhka (адрес), w, h }; новая ссылка { id, nazvanie, ssylka, site };
+  // новый ролик файлом { id, nazvanie, tip: "video", ext, w, h, dur, size } (файлы "m:id" и кадр "k:id").
+  // cov: true - новая обложка в черновике (файл "c:id"), covV - номер замены (для подсчёта изменений).
+  function rolPub() { return (Array.isArray(D.lenta) ? D.lenta : []).filter(function (v) { return v && (v.fajl || v.ssylka); }); }
+  function rolList() {
+    if (!S.rol) S.rol = rolPub().map(function (v, i) { var o = { id: v.id || "l" + i, nazvanie: v.nazvanie || "", oblozhka: v.oblozhka || "" }; if (v.fajl) { o.fajl = v.fajl; o.w = v.w; o.h = v.h; } else o.ssylka = v.ssylka; return o; });
+    return S.rol;
+  }
+  function rolSig(L) { return JSON.stringify(L.map(function (v) { return [v.id, (v.nazvanie || "").trim(), v.ssylka || (v.fajl ? refOf(v.fajl) : v.tip || ""), v.cov ? "c" + (v.covV || 0) : v.oblozhka ? refOf(v.oblozhka) : ""]; })); }
+  function rolCh() { return S.rol ? (rolSig(S.rol) !== rolSig(rolPub()) ? 1 : 0) : 0; }
+  function rolFiles() { return (S.rol || []).reduce(function (a, v) { return a + (v.tip === "video" ? 2 : 0) + (v.cov ? 1 : 0); }, 0); }
+  // обложка - как фото работы: уменьшаем и впечатываем знак
+  function rolCover(file) {
+    if (!/^image\//.test(file.type || "image/")) return Promise.reject(new Error("Для обложки нужна картинка - фото или скриншот"));
+    return renderPhoto(file).then(function (r) { return r.blob; });
+  }
+  function rolThumb(v) {
+    if (v.cov) return blobUrl("c:" + v.id);
+    if (v.tip === "video") return blobUrl("k:" + v.id);
+    if (v.oblozhka) return Promise.resolve(v.oblozhka);
+    var l = v.ssylka ? vidLink(v.ssylka) : null;
+    return Promise.resolve(l && l.thumb ? l.thumb : "");
+  }
+  function rolLabel(v) { var l = v.ssylka ? vidLink(v.ssylka) : null; return v.tip === "video" || v.fajl ? "Ролик" : l ? l.site : "Видео"; }
+  var RCOV = null; // обложка нового видео, пока его не добавили
+  function vRol() {
+    var L = rolList();
+    var h = '<section role="tabpanel"><h1>Лента</h1><p class="lead">Короткие видео внизу главной страницы, под домом: как идёт работа, монтаж, обзор готовой мебели. Лента отдельно от работ - эти видео не попадают в комнаты.</p>' +
+      '<ol class="how" style="margin-top:0"><li>Выложите видео в ВК, YouTube или Rutube. Можно с доступом «по ссылке» - тогда его не видно в вашем профиле.</li><li>В приложении у видео: «Поделиться» - «Копировать ссылку».</li><li>Здесь нажмите «Вставить ссылку», при желании выберите обложку из галереи (например, скриншот из видео) и нажмите «Добавить в ленту».</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты видео в ленте.</li></ol>' +
+      '<div class="eyebrow">Новое видео</div><div class="card" id="rNew">' +
+      '<div class="f"><label for="rLnk">Ссылка на видео</label><div class="lnk-r"><input id="rLnk" type="url" inputmode="url" autocomplete="off" placeholder="https://vk.com/video...">' +
+      (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn sm" id="rPaste">Вставить ссылку</button>' : "") + '</div><small id="rSt">' + LNK_TIP + "</small></div>" +
+      '<div class="f"><label for="rNm">Подпись</label><input id="rNm" placeholder="Например: монтаж кухни"><small>Можно не писать - будет просто «Видео».</small></div>' +
+      '<div class="f"><label>Обложка</label><div class="rl-cov"><div class="m lk" id="rCovB">' + lnkTile("", "", "Обложка") + '</div><div><div class="btns" style="margin-top:0"><span class="btn sm l file">Выбрать из галереи<input type="file" accept="image/*" id="rCov"></span><button type="button" class="btn sm l" id="rCovX" hidden>Убрать</button></div>' +
+      '<small>Без обложки на сайте будет тёмная плитка с подписью. У YouTube картинка подставится сама.</small></div></div></div>' +
+      '<div class="btns"><button type="button" class="btn" id="rAdd">Добавить в ленту</button></div>' +
+      '<p class="note" style="margin-top:18px">Короткий ролик до 30 секунд можно добавить и файлом с телефона: водяной знак впечатается сам, обложкой станет кадр из ролика.' + (videoOk() ? "" : " Этот браузер так не умеет - откройте Мастерскую в <b>Chrome</b> или <b>Safari 15+</b>.") + "</p>" +
+      (videoOk() ? '<div class="btns"><span class="btn sm l file">Ролик с телефона<input type="file" accept="video/*" id="rFile"></span></div>' : "") + "</div>" +
+      '<div class="eyebrow">В ленте' + (L.length ? " · " + L.length : "") + "</div>" +
+      (L.length ? "" : '<p class="mhs">Пока пусто - на сайте ленты не видно. Добавьте первое видео выше.</p>') +
+      L.map(function (v, i) {
+        var l = v.ssylka ? vidLink(v.ssylka) : null, isNew = !!(v.site || v.tip);
+        return '<div class="card rl" data-ri="' + i + '"><div class="rl-row"><div class="m lk rl-c" data-rt>' + lnkTile("", "", rolLabel(v)) + '</div><div class="rl-b">' +
+          '<input data-rn value="' + esc(v.nazvanie || "") + '" placeholder="Подпись" aria-label="Подпись">' +
+          "<small>" + esc([v.tip === "video" ? "Ролик файлом, " + (v.dur || 0) + " с" : v.fajl ? "Ролик файлом" : l ? l.site : "Видео", isNew ? "новое - появится после публикации" : "на сайте"].join(" · ")) + "</small>" +
+          '<div class="btns"><button type="button" class="btn sm l" data-up' + (i ? "" : " disabled") + '>Выше</button><button type="button" class="btn sm l" data-dn' + (i < L.length - 1 ? "" : " disabled") + ">Ниже</button>" +
+          '<span class="btn sm l file">Обложка<input type="file" accept="image/*" data-rc></span><button type="button" class="btn sm l" data-rx>Убрать</button></div></div></div></div>';
+      }).join("") + "</section>";
+    $("main").innerHTML = h;
+    var inp = $("rLnk"), st = $("rSt");
+    function chk() {
+      var t = inp.value.trim(), l = t ? vidLink(t) : null;
+      st.className = t ? (l ? "ok" : "bad") : "";
+      st.textContent = !t ? LNK_TIP : l ? "Видео " + l.site + " - нажмите «Добавить в ленту»" : "Это не ссылка на ролик в ВК, YouTube или Rutube. Скопируйте ссылку через «Поделиться»";
+      if (!RCOV) covBox(l && l.thumb ? l.thumb : "");
+      return l;
+    }
+    function covBox(u) { var b = $("rCovB"); if (b) b.innerHTML = lnkTile("", u, "Обложка"); $("rCovX").hidden = !RCOV; }
+    inp.oninput = chk;
+    inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); $("rAdd").click(); } };
+    if ($("rPaste")) $("rPaste").onclick = function () {
+      navigator.clipboard.readText().then(function (t) {
+        inp.value = String(t || "").trim(); var l = chk();
+        if (!l) toast(inp.value ? "В буфере не ссылка на видео - скопируйте её через «Поделиться»" : "Буфер пуст - сначала скопируйте ссылку", 4500);
+      }, function () { toast("Браузер не дал прочитать буфер - вставьте ссылку в поле (нажать и подержать - «Вставить»)", 6000); inp.focus(); });
+    };
+    if (RCOV) blobUrlOf(RCOV).then(covBox);
+    $("rCov").onchange = function () {
+      var f = this.files[0]; this.value = ""; if (!f) return;
+      rolCover(f).then(function (b) { RCOV = b; return blobUrlOf(b); }).then(covBox, function (e) { toast(e.message || String(e), 5000); });
+    };
+    $("rCovX").onclick = function () { RCOV = null; chk(); };
+    $("rAdd").onclick = function () {
+      var l = chk();
+      if (!l) { toast(inp.value.trim() ? "Ссылка не распознана" : "Сначала вставьте ссылку на видео"); inp.focus(); return; }
+      if (L.some(function (v) { return v.ssylka === l.url; })) { toast("Это видео уже в ленте"); return; }
+      var it = { id: "l" + uid(), nazvanie: $("rNm").value.trim(), ssylka: l.url, site: l.site };
+      (RCOV ? put("c:" + it.id, RCOV).then(function () { it.cov = true; }) : Promise.resolve()).then(function () {
+        RCOV = null; L.unshift(it); save(); vRol(); toast("Видео в ленте - на сайте после публикации", 3500);
+      }, function () { toast("Не получилось сохранить обложку - попробуйте ещё раз"); });
+    };
+    if ($("rFile")) $("rFile").onchange = function () {
+      var f = this.files[0]; this.value = ""; if (!f) return;
+      if (!/^video\//.test(f.type || "video/")) { toast("Выберите видео"); return; }
+      var tmp = [], nm = $("rNm").value.trim();
+      addVideo(f, tmp, null, "rabota").then(function () {
+        var m = tmp[0]; if (!m) return;
+        if (m.st !== "ok") { del("m:" + m.id); del("k:" + m.id); if (m.err && m.err !== "Остановлено") toast(m.err, 6000); return; }
+        L.unshift({ id: m.id, nazvanie: nm, tip: "video", ext: m.ext, w: m.w, h: m.h, dur: m.dur, size: m.size });
+        save(); if (TAB === "rol") vRol(); toast("Ролик в ленте - на сайте после публикации", 3500);
+      });
+    };
+    [].forEach.call(document.querySelectorAll(".card.rl"), function (card) {
+      var i = +card.getAttribute("data-ri"), v = L[i];
+      rolThumb(v).then(function (u) { var b = card.querySelector("[data-rt]"); if (b && b.isConnected) b.innerHTML = lnkTile("", u, rolLabel(v) + (u ? "" : " · без обложки")); });
+      card.querySelector("[data-rn]").addEventListener("input", function () { v.nazvanie = this.value; save(); });
+      card.querySelector("[data-up]").onclick = function () { if (!i) return; L.splice(i - 1, 0, L.splice(i, 1)[0]); save(); vRol(); };
+      card.querySelector("[data-dn]").onclick = function () { if (i >= L.length - 1) return; L.splice(i + 1, 0, L.splice(i, 1)[0]); save(); vRol(); };
+      card.querySelector("[data-rc]").onchange = function () {
+        var f = this.files[0]; this.value = ""; if (!f) return;
+        rolCover(f).then(function (b) { return put("c:" + v.id, b); }).then(function () {
+          if (URLS["c:" + v.id]) { URL.revokeObjectURL(URLS["c:" + v.id]); delete URLS["c:" + v.id]; }
+          v.cov = true; v.covV = (v.covV || 0) + 1; save(); vRol(); toast("Обложка заменится после публикации");
+        }, function (e) { toast(e.message || String(e), 5000); });
+      };
+      card.querySelector("[data-rx]").onclick = function () {
+        if (!confirm("Убрать видео" + (v.nazvanie ? " «" + v.nazvanie + "»" : "") + " из ленты?")) return;
+        del("m:" + v.id); del("k:" + v.id); del("c:" + v.id);
+        L.splice(i, 1); save(); vRol(); toast("Видео уберётся с сайта после публикации");
+      };
+    });
+  }
+  var BLOBU = [];
+  function blobUrlOf(b) { var u = URL.createObjectURL(b); BLOBU.push(u); if (BLOBU.length > 8) URL.revokeObjectURL(BLOBU.shift()); return Promise.resolve(u); }
+  // в правки: обложка и ролик-файл - шифруются (encF), ссылки и уже опубликованное - как есть ("@id")
+  function rolOut(v, encF) {
+    var nm = (v.nazvanie || "").trim();
+    if (v.tip === "video") return encF("m:" + v.id, v).then(function (f) { return (v.cov ? encF("c:" + v.id, v, "obl") : encF("k:" + v.id, v, "kadr")).then(function (k) { return { id: v.id, nazvanie: nm, fajl: f, oblozhka: k, w: v.w, h: v.h }; }); });
+    return (v.cov ? encF("c:" + v.id, v, "obl") : Promise.resolve(v.oblozhka ? refOf(v.oblozhka) : "")).then(function (k) {
+      return v.ssylka ? { id: v.id, nazvanie: nm, ssylka: v.ssylka, oblozhka: k } : { id: v.id, nazvanie: nm, fajl: refOf(v.fajl), oblozhka: k, w: v.w, h: v.h };
+    });
+  }
+
   // ---------- Шрифты ----------
   function shrPub() { return SL().shrift || {}; }
   function shrVal(a) { return (S.shrift && S.shrift[a]) || shrPub()[a] || "klassika"; }
@@ -1063,7 +1191,7 @@
   // ---------- помощь: как пользоваться (текст - pomosh.js) ----------
   function vPomosh() {
     var P = window.KrPomosh;
-    $("main").innerHTML = '<section role="tabpanel" class="hp"><h1>Как пользоваться</h1><p class="lead">Семь шагов: от входа до того, как правка появится на сайте. Возвращайтесь сюда, когда нужно.</p>' +
+    $("main").innerHTML = '<section role="tabpanel" class="hp"><h1>Как пользоваться</h1><p class="lead">По шагам: от входа до того, как правка появится на сайте. Возвращайтесь сюда, когда нужно.</p>' +
       (P ? P.html() : '<p class="note">Инструкция не загрузилась. Обновите страницу.</p>') + "</section>";
     [].forEach.call(document.querySelectorAll(".hp-toc a"), function (a) { a.onclick = function (e) { e.preventDefault(); var t = document.querySelector(a.getAttribute("href")); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); }; });
   }
@@ -1209,7 +1337,7 @@
       udalF: S.k.reduce(function (a, w) { return a + (w.udalitW ? 0 : (w.udalit || []).length); }, 0),
       tochki: S.novye.concat(S.k).filter(function (w) { return !w.udalitW && w.tochki && Object.keys(w.tochki).length; }).length,
       udalW: S.k.filter(function (w) { return w.udalitW; }).length,
-      fon: fonCh() ? 1 : 0, fonV: fonCh() && S.fon.tip === "video" ? fonVids().length : 0, otz: otzCh(),
+      fon: fonCh() ? 1 : 0, fonV: fonCh() && S.fon.tip === "video" ? fonVids().length : 0, otz: otzCh(), rol: rolCh(), rolF: rolCh() ? rolFiles() : 0,
       otzF: S.otz ? S.otz.reduce(function (a, o) { return a + (o.media || []).filter(function (m) { return m.st === "ok" && isFile(m); }).reduce(function (b, m) { return b + (m.tip === "video" ? 2 : 1); }, 0); }, 0) : 0 };
   }
   // знак изменён, если мастер его трогал и он отличается от опубликованного (или опубликованного ещё нет)
@@ -1240,6 +1368,7 @@
     if (poryCh()) L.push("Порядок комнат в доме");
     if (titulCh()) L.push("Титульные фото комнат: " + titulCh());
     if (c.otz) L.push("Отзывы: " + S.otz.length + " на сайте");
+    if (c.rol) L.push("Лента: " + S.rol.length + " видео");
     if (c.shrift) L.push("Шрифты");
     if (c.kalk) L.push("Цены для расчёта");
     if (c.vernut) L.push("Вернуть на витрину: " + c.vernut);
@@ -1361,6 +1490,8 @@
     if (S.logo) del("logo");
     fonVids(true).forEach(function (m) { del("m:" + m.id); del("k:" + m.id); });
     (S.otz || []).forEach(function (o) { (o.media || []).forEach(function (m) { del("m:" + m.id); del("o:" + m.id); del("k:" + m.id); }); });
+    (S.rol || []).forEach(function (v) { del("m:" + v.id); del("k:" + v.id); del("c:" + v.id); });
+    RCOV = null;
     S = { master: {}, kontakty: {}, znak: S.znak, znakEd: false, novye: [], k: [], logoV: S.logoV || 0, komn: { novye: [], udalit: [], vernut: [] } };
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
     LOGO_RASTER = null; counts();
@@ -1371,7 +1502,7 @@
 
   // Публикация: свежие правки с GitHub + черновик -> новые зашифрованные файлы и m.bin одним коммитом.
   function publish() {
-    var B = PB, key, L, files = [], c = changes(), nF = c.foto + c.video * 2 + (c.logo ? 1 : 0) + c.fonV * 2 + c.otzF, iF = 0;
+    var B = PB, key, L, files = [], c = changes(), nF = c.foto + c.video * 2 + (c.logo ? 1 : 0) + c.fonV * 2 + c.otzF + c.rolF, iF = 0;
     var MAX = VID_MAX * 1048576; // одно видео-файл - не больше VID_MAX МБ: длинные ролики - ссылкой на ВК, YouTube, Rutube
     busy("Публикую", "Проверяю доступ", .02);
     function enc(id) {
@@ -1497,6 +1628,12 @@
         });
         chain = chain.then(function () { L.otzyvy = oz.filter(function (o) { return o.tekst; }); });
       }
+      // лента: весь список (порядок как у мастера)
+      if (rolCh()) {
+        var ln = [];
+        S.rol.forEach(function (v) { chain = chain.then(function () { return rolOut(v, function (id) { return enc(id); }); }).then(function (o) { ln.push(o); }); });
+        chain = chain.then(function () { L.lenta = ln; });
+      }
       if (titulCh()) { L.titul = L.titul || {}; Object.keys(S.titul).forEach(function (id) { if (S.titul[id]) L.titul[id] = S.titul[id]; else delete L.titul[id]; }); }
       // фон: undefined - не трогаем, null - вернуть подборку, иначе новый фон
       chain = chain.then(function () { return fonOut(function (m) { return enc("m:" + m.id).then(function (f) { return enc("k:" + m.id).then(function (k) { return { f: f, k: k }; }); }); }); })
@@ -1538,6 +1675,10 @@
     var kd = {}; S.komn.udalit.forEach(function (d) { kd[d.id] = 1; });
     D.komnaty = (D.komnaty || []).filter(function (k) { return !kd[k.id]; });
     if (kalkCh()) D.kalk = S.kalk;
+    // лента сразу как опубликованная; новые файлы по адресу f/<id>.jpg (служебный работник отдаст их, когда они дойдут до сайта)
+    if (Array.isArray(L.lenta)) D.lenta = L.lenta.map(function (v) {
+      var o = {}; Object.keys(v).forEach(function (k) { var x = v[k]; o[k] = typeof x === "string" && /^@[0-9a-f]{8,}$/.test(x) ? new URL("../f/" + x.slice(1) + ".jpg", location.href).href : x; }); return o;
+    });
     window.KR_SLOJ = L;
     clearDraft(); banner();
   }
@@ -1641,6 +1782,9 @@
     if (otzCh()) P.otzyvy = S.otz.map(function (o) { var md = media(o.media || []); return { id: o.id, imya: (o.imya || "").trim(), tekst: (o.tekst || "").trim(), data: o.data || "", otkuda: (o.otkuda || "").trim(), otvet: (o.otvet || "").trim(), rabota: o.rabota || "",
       foto: (o.foto || []).map(function (f) { return { src: refOf(f.src) }; }).concat(md.foto.map(function (f) { return { src: f.src }; })),
       video: (o.video || []).map(function (v) { return { fajl: refOf(v.fajl), oblozhka: v.oblozhka ? refOf(v.oblozhka) : "" }; }).concat(md.video.map(function (v) { return { fajl: v.fajl, oblozhka: v.oblozhka }; })) }; }).filter(function (o) { return o.tekst; });
+    var rl = rolCh() ? Promise.all(S.rol.map(function (v) {
+      return rolOut(v, function (id, x, kind) { var n = "foto/ms-" + x.id + (kind === "obl" ? "-obl.jpg" : kind === "kadr" ? "-kadr.jpg" : "." + (x.ext || "mp4")); files.push([n, id]); return Promise.resolve(n); });
+    })).then(function (ln) { P.lenta = ln; }) : Promise.resolve();
     if (titulCh()) { P.titul = {}; Object.keys(S.titul).forEach(function (id) { P.titul[id] = S.titul[id] || ""; }); }
     S.novye.forEach(function (w) { var md = media(w.media || []); if (!md.foto.length && !md.video.length && !w.nazvanie && !w.rasskaz && !wfHas(w)) return; var nw = { id: w.id, nazvanie: w.nazvanie || "Новая работа", komnata: w.komnata, rasskaz: w.rasskaz || "", foto: md.foto, video: md.video }; WF.forEach(function (f) { if (w[f[0]] && String(w[f[0]]).trim()) nw[f[0]] = String(w[f[0]]).trim(); }); P.novye_raboty.push(nw); tk(w.id, w); });
     S.k.forEach(function (w) {
@@ -1658,7 +1802,7 @@
     var lg = S.logo ? get("logo").then(function (b) { if (b) { var n = "foto/logo-" + (S.logoV || 1) + (/svg/.test(S.logo.type) ? ".svg" : ".png"); P.logo = n; files.push([n, "logo"]); } }) : Promise.resolve();
     var fn = fonOut(function (m) { var n = "foto/ms-" + m.id + "." + m.ext, k = "foto/ms-" + m.id + "-kadr.jpg"; files.push([n, "m:" + m.id], [k, "k:" + m.id]); return Promise.resolve({ f: n, k: k }); })
       .then(function (F) { if (F === null) P.fon = { tip: "podborka" }; else if (F) P.fon = F; });
-    return Promise.all([lg, fn]).then(function () {
+    return Promise.all([lg, fn, rl]).then(function () {
       return Promise.all(files.map(function (f) { return get(f[1]).then(function (b) { return b ? b.arrayBuffer() : new ArrayBuffer(0); }).then(function (ab) { return [f[0], new Uint8Array(ab)]; }); }));
     }).then(function (arr) {
       $("busyP").style.width = "70%";
