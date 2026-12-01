@@ -472,15 +472,17 @@
     var e = v.fajl ? null : embedOf(v.ssylka); if (!v.fajl && !e) return "";
     var po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : v.rabota && BYID[v.rabota] ? cover(BYID[v.rabota]) : "";
     PV.push(v);
-    return '<button type="button" class="vtile' + (cls ? " " + cls : "") + '" data-pv="' + (PV.length - 1) + '" aria-label="Смотреть видео' + (e ? " (" + esc(e.site) + ")" : "") + '"' + (po ? ' style="background-image:url(&quot;' + esc(po) + '&quot;)"' : "") + '><span class="pl">' + PLAY + "</span>" + (e ? "<small>" + esc(e.site) + "</small>" : "") + "</button>";
+    return '<button type="button" class="vtile' + (cls ? " " + cls : "") + (po ? "" : " nocov") + '" data-pv="' + (PV.length - 1) + '" aria-label="Смотреть видео' + (e ? " (" + esc(e.site) + ")" : "") + '"' + (po ? ' style="background-image:url(&quot;' + esc(po) + '&quot;)"' : "") + '><span class="pl">' + PLAY + "</span>" + (e ? "<small>" + esc(e.site) + "</small>" : "") + "</button>";
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-pv]"); if (b) { e.preventDefault(); e.stopPropagation(); playVideo(PV[+b.getAttribute("data-pv")]); } }, true);
   var VIDS = [];
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   function renderReels() {
-    VIDS = (D.video || []).filter(function (v) { return v && (v.fajl || embedOf(v.ssylka)); });
+    // D.lenta (Мастерская Краснодара, вкладка "Лента", 2026-12-01) - лента отдельно от работ; нет поля - как раньше, все видео
+    VIDS = (Array.isArray(D.lenta) ? D.lenta : D.video || []).filter(function (v) { return v && (v.fajl || embedOf(v.ssylka)); });
     var row = $("reelRow"), sec = $("reels");
-    var preview = D.shablon || STAFF || window.VP_PREVIEW;
+    // заготовки "Здесь будут видео" - для шаблона; у витрины с лентой из Мастерской (D.lenta) пустая лента просто не видна
+    var preview = D.shablon || (!Array.isArray(D.lenta) && (STAFF || window.VP_PREVIEW));
     if (!VIDS.length && !preview) { sec.hidden = true; $("tnVideo").hidden = true; return; }
     sec.hidden = false; $("tnVideo").hidden = false;
     if (!VIDS.length) {
@@ -492,7 +494,8 @@
       $("reelsSub").textContent = "Короткие видео: нажмите, чтобы посмотреть.";
       row.innerHTML = VIDS.map(function (v, i) {
         var w = BYID[v.rabota], e = v.fajl ? null : embedOf(v.ssylka), po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : w ? cover(w) : "";
-        return '<button type="button" class="reel" data-v="' + i + '" style="--i:' + Math.min(i, 8) + (po ? ";background-image:url(&quot;" + esc(po) + "&quot;)" : "") + '"><span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(v.nazvanie || "Видео") + "</b><span>" + esc(w ? w._k.nazvanie : e ? e.site : "") + "</span></span></button>";
+        // без обложки (ВК, Rutube не отдают картинку) - тёмная плитка с названием сайта, а не пустой белый квадрат
+        return '<button type="button" class="reel' + (po ? "" : " nocov") + '" data-v="' + i + '" style="--i:' + Math.min(i, 8) + (po ? ";background-image:url(&quot;" + esc(po) + "&quot;)" : "") + '">' + (po || !e ? "" : '<span class="rs">' + esc(e.site) + "</span>") + '<span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(v.nazvanie || "Видео") + "</b><span>" + esc(w ? w._k.nazvanie : e ? e.site : "") + "</span></span></button>";
       }).join("");
     }
     if (window.IntersectionObserver && !reduce) {

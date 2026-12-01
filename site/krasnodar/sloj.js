@@ -34,6 +34,10 @@
      poryadok          - [id комнаты, ...] - порядок комнат в доме сверху вниз (остальные - следом, как были);
      titul             - { id комнаты: src фото } - титульное фото комнаты в доме ("@id" или путь; пустая строка - снова
                          первое фото первой работы). Фото должно быть у работы этой комнаты, иначе берётся первое.
+   С 2026-12-01 (голосовые мастера: "лента отдельно, видео не в работы"):
+     lenta             - [{ id, nazvanie, ssylka } или { id, nazvanie, fajl, w, h }, у обоих oblozhka ("@id" или путь, можно "")] -
+                         весь список видео ленты под домом (Мастерская, вкладка "Лента"). Лента живёт отдельно от работ:
+                         видео работ в ленту больше не попадают, видео ленты - в работы. Нет поля - лента пустая (V.lenta = []).
    Функция меняет V на месте и возвращает счётчики. */
 (function (root) {
   "use strict";
@@ -167,6 +171,13 @@
       // только фото, которое ещё есть у работы этой комнаты (фото удалили или работу перенесли - снова первое фото)
       var ok = t && V.raboty.some(function (w) { return w.komnata === k.id && (w.foto || []).some(function (f) { return f && f.src === t; }); });
       if (ok) k.titul = t; else delete k.titul;
+    });
+    // лента под домом: только то, что мастер добавил во вкладке "Лента" (видео работ остаются в карточках работ)
+    var sv = function (x) { return typeof x === "string" ? x.trim() : ""; };
+    V.lenta = (Array.isArray(P.lenta) ? P.lenta : []).filter(function (v) { return v && (sv(v.fajl) || sv(v.ssylka)); }).map(function (v, i) {
+      var o = { id: sv(v.id) || "l" + i, nazvanie: sv(v.nazvanie), oblozhka: sv(v.oblozhka) };
+      if (sv(v.fajl)) { o.fajl = sv(v.fajl); if (v.w && v.h) { o.w = +v.w; o.h = +v.h; } } else o.ssylka = sv(v.ssylka);
+      return o;
     });
     if (P.shrift && typeof P.shrift === "object") V.shrift = { titul: String(P.shrift.titul || ""), kartochki: String(P.shrift.kartochki || "") };
     var F = P.fon;
