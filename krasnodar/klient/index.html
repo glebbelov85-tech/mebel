@@ -161,6 +161,10 @@ svg{flex:none}
 .reel.ph-empty .rt b{color:var(--ink)}
 .reel.ph-empty:hover{transform:none;border-color:rgba(224,180,126,.35)}
 .reel.ph-empty:hover .pl{transform:none;background:rgba(224,180,126,.1);color:var(--acc)}
+/* видео без обложки: тёмная плитка (а не цвет карточки - в светлой ленте это был белый квадрат), сверху название сайта */
+.reel.nocov,html[data-d2] .reel.nocov{background:radial-gradient(120% 80% at 30% 20%,#3a342c,#15120f 70%)}
+.reel .rs{position:absolute;left:12px;top:12px;font-size:10.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.vtile.nocov{background:radial-gradient(120% 90% at 30% 20%,#3a342c,#15120f 70%)}
 .reels.in .reel{animation:reelIn .8s var(--ease) both;animation-delay:calc(var(--i,0)*.08s)}
 @keyframes reelIn{from{opacity:0;transform:translateY(30px) rotate(1.5deg) scale(.94)}to{opacity:1;transform:none}}
 /* разделы поверх дома: на компьютере выезжают справа, на телефоне снизу; дом отступает вглубь */

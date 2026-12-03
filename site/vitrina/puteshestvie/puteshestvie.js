@@ -454,17 +454,39 @@
 
   // ---------- видео под домом (лента как рилс) ----------
   // D.video: [{ nazvanie, ssylka (ВК, YouTube, Rutube), oblozhka ("foto/..."), rabota, fajl ("video/....mp4" - маленький файл рядом с сайтом) }]
-  // Ссылка на ролик (ВК, YouTube, Rutube, Одноклассники) -> адрес встроенного плеера. vert - вертикальный ролик (shorts, клипы),
-  // thumb - картинка-превью (есть только у YouTube). Ссылку можно вставить вместе с текстом "Поделиться" - адрес найдётся сам.
-  function embedOf(u) {
-    u = String(u || "").trim(); var m = /https?:\/\/\S+/.exec(u); if (m) u = m[0];
-    if ((m = /(?:youtube\.com\/(shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u))) return { src: "https://www.youtube-nocookie.com/embed/" + m[2] + "?autoplay=1&playsinline=1&rel=0", site: "YouTube", vert: m[1] === "shorts/", thumb: "https://i.ytimg.com/vi/" + m[2] + "/hqdefault.jpg" };
-    if ((m = /rutube\.ru\/(video|shorts|play\/embed)\/([\w]{10,})/.exec(u))) return { src: "https://rutube.ru/play/embed/" + m[2] + "?autoplay=1", site: "Rutube", vert: m[1] === "shorts" };
-    if ((m = /(?:vk\.com|vk\.ru|vkvideo\.ru)\/.*?(video|clip)(-?\d+)_(\d+)/.exec(u))) return { src: "https://vk.com/video_ext.php?oid=" + m[2] + "&id=" + m[3] + "&hd=2&autoplay=1", site: "ВК", vert: m[1] === "clip" };
-    if ((m = /video_ext\.php\?(.+)/.exec(u))) return { src: "https://vk.com/video_ext.php?" + m[1], site: "ВК" };
-    if ((m = /ok\.ru\/(?:video|videoembed|live)\/(\d+)/.exec(u))) return { src: "https://ok.ru/videoembed/" + m[1] + "?autoplay=1", site: "Одноклассники" };
+  // [razbor-ssylki] Разбор ссылки на видео - ОДИНАКОВЫЙ текст в vitrina/puteshestvie/puteshestvie.js и krasnodar/masterskaya/masterskaya.js
+  // (проверяет site/tools/test-video-ssylki.js). Ищет в тексте первую ссылку на ролик: ВК (vk.com, vk.ru, m.vk.*, vkvideo.ru, клипы,
+  // ссылки с ?z=video..., video_ext.php), YouTube (youtu.be, shorts, m.youtube), Rutube (и закрытые /private/...?p=), Одноклассники.
+  // Ссылка может идти вместе с текстом из «Поделиться». Пост ВК (wall-...) без видео в адресе - post:true: встроить его нельзя,
+  // на сайте он открывается в ВК. Ответ: { url, site, src (адрес встроенного плеера), vert (вертикальный), thumb (превью), post }.
+  function razborSsylki(t) {
+    var s = String(t || ""), re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:vk\.com|vk\.ru|vkvideo\.ru|vk\.video|youtube\.com|youtube-nocookie\.com|youtu\.be|rutube\.ru|ok\.ru|vk\.cc)\/[^\s<>"'«»]*/gi, m;
+    while ((m = re.exec(s))) {
+      var u = m[0].replace(/[).,;:!?»]+$/, ""); if (!/^https?:/i.test(u)) u = "https://" + u;
+      var d = u; try { d = decodeURIComponent(u); } catch (e) { /* битая %-последовательность - разбираем как есть */ }
+      var h = (/^https?:\/\/([^\/?#]+)/i.exec(u) || [])[1].toLowerCase(), r = null, k;
+      if (/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(h)) {
+        if ((k = /(?:youtube(?:-nocookie)?\.com\/(shorts\/|watch\?(?:.*&)?v=|embed\/|live\/|v\/)|youtu\.be\/)([\w-]{11})/.exec(d)))
+          r = { site: "YouTube", src: "https://www.youtube-nocookie.com/embed/" + k[2] + "?autoplay=1&playsinline=1&rel=0", vert: k[1] === "shorts/", thumb: "https://i.ytimg.com/vi/" + k[2] + "/hqdefault.jpg" };
+      } else if (/(^|\.)rutube\.ru$/.test(h)) {
+        if ((k = /rutube\.ru\/(video|shorts|play\/embed)\/(?:private\/)?(\w{10,})\/?(?:\?(?:[^#]*&)?p=([\w-]+))?/.exec(d)))
+          r = { site: "Rutube", src: "https://rutube.ru/play/embed/" + k[2] + "?autoplay=1" + (k[3] ? "&p=" + k[3] : ""), vert: k[1] === "shorts" };
+      } else if (/(^|\.)ok\.ru$/.test(h)) {
+        if ((k = /ok\.ru\/(?:video|videoembed|live)\/(\d+)/.exec(d))) r = { site: "Одноклассники", src: "https://ok.ru/videoembed/" + k[1] + "?autoplay=1" };
+      } else if (h !== "vk.cc" && !/\.vk\.cc$/.test(h)) {
+        // ВК: сначала видео (в т.ч. открытое поверх поста: ...?w=wall-1_2&z=video-1_3), потом пост
+        if ((k = /video_ext\.php\?([^#\s]+)/.exec(u))) r = { site: "ВК", src: "https://vk.com/video_ext.php?" + k[1] };
+        else if ((k = /(?:^|[\/=?&#])(video|clip)(-?\d+)_(\d+)/.exec(d.replace(/^https?:\/\/[^\/]+/, "")))) {
+          var ls = /[?&]list=(ln-\w+)/.exec(d);
+          r = { site: "ВК", src: "https://vk.com/video_ext.php?oid=" + k[2] + "&id=" + k[3] + (ls ? "&list=" + ls[1] : "") + "&hd=2&autoplay=1", vert: k[1] === "clip" };
+        } else if ((k = /(?:^|[\/=?&#])wall(-?\d+)_(\d+)/.exec(d.replace(/^https?:\/\/[^\/]+/, ""))))
+          r = { site: "ВК", post: true, url: "https://vk.com/wall" + k[1] + "_" + k[2] };
+      }
+      if (r) { if (!r.url) r.url = u; return r; }
+    }
     return null;
   }
+  function embedOf(u) { return razborSsylki(u); }
   function linkOf(u) { var m = /https?:\/\/\S+/.exec(String(u || "")); return m ? m[0] : ""; }
   // плитка ролика для отзывов и карточки работы: нажатие открывает плеер (playVideo)
   var PV = [];
@@ -472,15 +494,17 @@
     var e = v.fajl ? null : embedOf(v.ssylka); if (!v.fajl && !e) return "";
     var po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : v.rabota && BYID[v.rabota] ? cover(BYID[v.rabota]) : "";
     PV.push(v);
-    return '<button type="button" class="vtile' + (cls ? " " + cls : "") + '" data-pv="' + (PV.length - 1) + '" aria-label="Смотреть видео' + (e ? " (" + esc(e.site) + ")" : "") + '"' + (po ? ' style="background-image:url(&quot;' + esc(po) + '&quot;)"' : "") + '><span class="pl">' + PLAY + "</span>" + (e ? "<small>" + esc(e.site) + "</small>" : "") + "</button>";
+    return '<button type="button" class="vtile' + (cls ? " " + cls : "") + (po ? "" : " nocov") + '" data-pv="' + (PV.length - 1) + '" aria-label="Смотреть видео' + (e ? " (" + esc(e.site) + ")" : "") + '"' + (po ? ' style="background-image:url(&quot;' + esc(po) + '&quot;)"' : "") + '><span class="pl">' + PLAY + "</span>" + (e ? "<small>" + esc(e.site) + "</small>" : "") + "</button>";
   }
   document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-pv]"); if (b) { e.preventDefault(); e.stopPropagation(); playVideo(PV[+b.getAttribute("data-pv")]); } }, true);
   var VIDS = [];
   var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
   function renderReels() {
-    VIDS = (D.video || []).filter(function (v) { return v && (v.fajl || embedOf(v.ssylka)); });
+    // D.lenta (Мастерская Краснодара, вкладка "Лента", 2026-12-01) - лента отдельно от работ; нет поля - как раньше, все видео
+    VIDS = (Array.isArray(D.lenta) ? D.lenta : D.video || []).filter(function (v) { return v && (v.fajl || embedOf(v.ssylka)); });
     var row = $("reelRow"), sec = $("reels");
-    var preview = D.shablon || STAFF || window.VP_PREVIEW;
+    // заготовки "Здесь будут видео" - для шаблона; у витрины с лентой из Мастерской (D.lenta) пустая лента просто не видна
+    var preview = D.shablon || (!Array.isArray(D.lenta) && (STAFF || window.VP_PREVIEW));
     if (!VIDS.length && !preview) { sec.hidden = true; $("tnVideo").hidden = true; return; }
     sec.hidden = false; $("tnVideo").hidden = false;
     if (!VIDS.length) {
@@ -492,7 +516,8 @@
       $("reelsSub").textContent = "Короткие видео: нажмите, чтобы посмотреть.";
       row.innerHTML = VIDS.map(function (v, i) {
         var w = BYID[v.rabota], e = v.fajl ? null : embedOf(v.ssylka), po = v.oblozhka ? srcOf({ src: v.oblozhka }) : e && e.thumb ? e.thumb : w ? cover(w) : "";
-        return '<button type="button" class="reel" data-v="' + i + '" style="--i:' + Math.min(i, 8) + (po ? ";background-image:url(&quot;" + esc(po) + "&quot;)" : "") + '"><span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(v.nazvanie || "Видео") + "</b><span>" + esc(w ? w._k.nazvanie : e ? e.site : "") + "</span></span></button>";
+        // без обложки (ВК, Rutube не отдают картинку) - тёмная плитка с названием сайта, а не пустой белый квадрат
+        return '<button type="button" class="reel' + (po ? "" : " nocov") + '" data-v="' + i + '" style="--i:' + Math.min(i, 8) + (po ? ";background-image:url(&quot;" + esc(po) + "&quot;)" : "") + '">' + (po || !e ? "" : '<span class="rs">' + esc(e.site) + "</span>") + '<span class="pl">' + PLAY + '</span><span class="rt"><b>' + esc(v.nazvanie || "Видео") + "</b><span>" + esc(w ? w._k.nazvanie : e ? e.site : "") + "</span></span></button>";
       }).join("");
     }
     if (window.IntersectionObserver && !reduce) {
@@ -506,8 +531,10 @@
   function playVideo(v) {
     if (!v) return;
     if (BACKING) { AFTER = function () { playVideo(v); }; return; }
-    var e = v.fajl ? null : embedOf(v.ssylka), f = $("vpFrame"), ln = linkOf(v.ssylka);
+    var e = v.fajl ? null : embedOf(v.ssylka), f = $("vpFrame"), ln = e ? e.url : linkOf(v.ssylka);
     if (!v.fajl && !e) return;
+    // пост ВК без ссылки на само видео: встроить нельзя (ВК не даёт) - открываем пост в ВК, там видео играет
+    if (e && e.post) { window.open(e.url, "_blank", "noopener"); return; }
     // окно плеера: вертикальное 9:16 (клипы, shorts, ролики с телефона) или широкое 16:9 (обычные видео ВК, YouTube, Rutube)
     f.classList.toggle("wide", v.fajl ? +v.w > +v.h : !e.vert);
     if (v.fajl) {
