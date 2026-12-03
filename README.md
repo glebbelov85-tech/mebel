@@ -21,6 +21,7 @@ https://glebbelov85-tech.github.io/mebel/ . Витрины мастеров до
 | `/vitriny/` | Выбор витрины: `vitrina/` (шаблон + Мастерская `vitrina/redaktor/`), `vitrina/puteshestvie/` |
 | `/krasnodar/` | Витрина мастера из Краснодара: `klient/` - для клиентов, `masterskaya/` - Мастерская мастера, `raschet/` - быстрый расчёт (пробно), `master/` - вопросы мастеру; `novaya/`, `proba/`, `klient-staraya/`, `dizajn/` - пробные версии и откаты |
 | `/otzyv/` | Анкета тестировщика (ответ уходит в WhatsApp) |
+| `/eskiz/` | Эскиз-Мастер: демо для дизайнера (фото, углы, модули, материалы) + 12 вопросов с отправкой в WhatsApp/Telegram/Макс. Исходник - `site/eskiz/index.html` |
 
 ## Как устроен репозиторий
 
