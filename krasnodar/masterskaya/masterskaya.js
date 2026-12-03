@@ -231,20 +231,52 @@
   $("busyX").onclick = function () { if (REC) REC.stop(); };
 
   // ---------- видео ссылкой (2026-11-29) ----------
-  // Ссылка на ролик в ВК, YouTube, Rutube или Одноклассниках. Разбор - как embedOf в vitrina/puteshestvie/puteshestvie.js
-  // (держать одинаковым). Ссылку можно вставить вместе с текстом из «Поделиться» - адрес найдётся сам.
-  function vidLink(t) {
-    var m = /https?:\/\/[^\s<>"']+/.exec(String(t || "")); if (!m) return null;
-    var u = m[0].replace(/[).,;!?»]+$/, "");
-    if ((m = /(?:youtube\.com\/(?:shorts\/|watch\?(?:.*&)?v=|embed\/|live\/)|youtu\.be\/)([\w-]{6,})/.exec(u))) return { url: u, site: "YouTube", thumb: "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" };
-    if (/rutube\.ru\/(?:video|shorts|play\/embed)\/[\w]{10,}/.test(u)) return { url: u, site: "Rutube" };
-    if (/(?:vk\.com|vk\.ru|vkvideo\.ru)\/.*?(?:video|clip)-?\d+_\d+/.test(u) || /video_ext\.php\?/.test(u)) return { url: u, site: "ВК" };
-    if (/ok\.ru\/(?:video|videoembed|live)\/\d+/.test(u)) return { url: u, site: "Одноклассники" };
+  // [razbor-ssylki] Разбор ссылки на видео - ОДИНАКОВЫЙ текст в vitrina/puteshestvie/puteshestvie.js и krasnodar/masterskaya/masterskaya.js
+  // (проверяет site/tools/test-video-ssylki.js). Ищет в тексте первую ссылку на ролик: ВК (vk.com, vk.ru, m.vk.*, vkvideo.ru, клипы,
+  // ссылки с ?z=video..., video_ext.php), YouTube (youtu.be, shorts, m.youtube), Rutube (и закрытые /private/...?p=), Одноклассники.
+  // Ссылка может идти вместе с текстом из «Поделиться». Пост ВК (wall-...) без видео в адресе - post:true: встроить его нельзя,
+  // на сайте он открывается в ВК. Ответ: { url, site, src (адрес встроенного плеера), vert (вертикальный), thumb (превью), post }.
+  function razborSsylki(t) {
+    var s = String(t || ""), re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:vk\.com|vk\.ru|vkvideo\.ru|vk\.video|youtube\.com|youtube-nocookie\.com|youtu\.be|rutube\.ru|ok\.ru|vk\.cc)\/[^\s<>"'«»]*/gi, m;
+    while ((m = re.exec(s))) {
+      var u = m[0].replace(/[).,;:!?»]+$/, ""); if (!/^https?:/i.test(u)) u = "https://" + u;
+      var d = u; try { d = decodeURIComponent(u); } catch (e) { /* битая %-последовательность - разбираем как есть */ }
+      var h = (/^https?:\/\/([^\/?#]+)/i.exec(u) || [])[1].toLowerCase(), r = null, k;
+      if (/(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be)$/.test(h)) {
+        if ((k = /(?:youtube(?:-nocookie)?\.com\/(shorts\/|watch\?(?:.*&)?v=|embed\/|live\/|v\/)|youtu\.be\/)([\w-]{11})/.exec(d)))
+          r = { site: "YouTube", src: "https://www.youtube-nocookie.com/embed/" + k[2] + "?autoplay=1&playsinline=1&rel=0", vert: k[1] === "shorts/", thumb: "https://i.ytimg.com/vi/" + k[2] + "/hqdefault.jpg" };
+      } else if (/(^|\.)rutube\.ru$/.test(h)) {
+        if ((k = /rutube\.ru\/(video|shorts|play\/embed)\/(?:private\/)?(\w{10,})\/?(?:\?(?:[^#]*&)?p=([\w-]+))?/.exec(d)))
+          r = { site: "Rutube", src: "https://rutube.ru/play/embed/" + k[2] + "?autoplay=1" + (k[3] ? "&p=" + k[3] : ""), vert: k[1] === "shorts" };
+      } else if (/(^|\.)ok\.ru$/.test(h)) {
+        if ((k = /ok\.ru\/(?:video|videoembed|live)\/(\d+)/.exec(d))) r = { site: "Одноклассники", src: "https://ok.ru/videoembed/" + k[1] + "?autoplay=1" };
+      } else if (h !== "vk.cc" && !/\.vk\.cc$/.test(h)) {
+        // ВК: сначала видео (в т.ч. открытое поверх поста: ...?w=wall-1_2&z=video-1_3), потом пост
+        if ((k = /video_ext\.php\?([^#\s]+)/.exec(u))) r = { site: "ВК", src: "https://vk.com/video_ext.php?" + k[1] };
+        else if ((k = /(?:^|[\/=?&#])(video|clip)(-?\d+)_(\d+)/.exec(d.replace(/^https?:\/\/[^\/]+/, "")))) {
+          var ls = /[?&]list=(ln-\w+)/.exec(d);
+          r = { site: "ВК", src: "https://vk.com/video_ext.php?oid=" + k[2] + "&id=" + k[3] + (ls ? "&list=" + ls[1] : "") + "&hd=2&autoplay=1", vert: k[1] === "clip" };
+        } else if ((k = /(?:^|[\/=?&#])wall(-?\d+)_(\d+)/.exec(d.replace(/^https?:\/\/[^\/]+/, ""))))
+          r = { site: "ВК", post: true, url: "https://vk.com/wall" + k[1] + "_" + k[2] };
+      }
+      if (r) { if (!r.url) r.url = u; return r; }
+    }
     return null;
   }
-  var LNK_TIP = "В приложении ВК, YouTube или Rutube откройте ролик - «Поделиться» - «Копировать ссылку» - и вставьте сюда.";
+  function vidLink(t) { return razborSsylki(t); }
+  var LNK_TIP = "В приложении ВК, YouTube или Rutube откройте само видео - «Поделиться» - «Копировать ссылку» - и вставьте сюда. Подойдёт и ссылка на пост ВК.";
+  // подсказка под полем ссылки: что нашли и что делать дальше (add - название кнопки добавления)
+  function lnkMsg(t, l, add) {
+    if (!t) return LNK_TIP;
+    if (l && l.post) return "Это ссылка на пост ВК - так тоже можно: на сайте видео откроется в ВК. Чтобы оно играло прямо на сайте, в посте нажмите на само видео - «Поделиться» - «Копировать ссылку». Или просто нажмите «" + add + "».";
+    if (l) return "Видео " + l.site + " - нажмите «" + add + "»";
+    if (/vk\.cc\//i.test(t)) return "Это короткая ссылка vk.cc - сайт не может её открыть. Откройте видео в приложении ВК - «Поделиться» - «Копировать ссылку».";
+    return "Не нашли здесь ссылку на видео ВК, YouTube или Rutube. Откройте само видео - «Поделиться» - «Копировать ссылку» - и вставьте сюда.";
+  }
+  // в поле - только сама ссылка (если вставили вместе с текстом из «Поделиться»)
+  function lnkClean(inp, l) { if (l && /\s/.test(inp.value.trim())) inp.value = l.url; }
   function lnkHTML() {
-    return '<div class="f lnk" hidden><label>Ссылка на видео</label><div class="lnk-r"><input type="url" inputmode="url" autocomplete="off" data-lnk placeholder="https://vk.com/video..."><button type="button" class="btn sm" data-lnkok>Добавить</button></div><small data-lnkst>' + LNK_TIP + "</small></div>";
+    return '<div class="f lnk" hidden><label>Ссылка на видео</label><div class="lnk-r"><input type="text" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" data-lnk placeholder="https://vk.com/video..."><button type="button" class="btn sm" data-lnkok>Добавить</button></div><small data-lnkst>' + LNK_TIP + "</small></div>";
   }
   // кнопка «Ссылка на видео» в карточке: поле, проверка на ходу, ссылка - в список медиа {tip: "ssylka", ssylka, site}
   function bindLnk(card, list, redraw) {
@@ -253,11 +285,12 @@
     function chk() {
       var v = inp.value.trim(), l = v ? vidLink(v) : null;
       st.className = v ? (l ? "ok" : "bad") : "";
-      st.textContent = !v ? LNK_TIP : l ? "Видео " + l.site + " - нажмите «Добавить»" : "Это не ссылка на ролик в ВК, YouTube или Rutube. Скопируйте ссылку через «Поделиться»";
+      st.textContent = lnkMsg(v, l, "Добавить");
       return l;
     }
     on.onclick = function () { box.hidden = false; on.hidden = true; inp.focus(); };
     inp.oninput = chk;
+    inp.onchange = function () { lnkClean(inp, chk()); };
     inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); ok.click(); } };
     ok.onclick = function () {
       var l = chk();
@@ -837,9 +870,9 @@
   function vRol() {
     var L = rolList();
     var h = '<section role="tabpanel"><h1>Лента</h1><p class="lead">Короткие видео внизу главной страницы, под домом: как идёт работа, монтаж, обзор готовой мебели. Лента отдельно от работ - эти видео не попадают в комнаты.</p>' +
-      '<ol class="how" style="margin-top:0"><li>Выложите видео в ВК, YouTube или Rutube. Можно с доступом «по ссылке» - тогда его не видно в вашем профиле.</li><li>В приложении у видео: «Поделиться» - «Копировать ссылку».</li><li>Здесь нажмите «Вставить ссылку», при желании выберите обложку из галереи (например, скриншот из видео) и нажмите «Добавить в ленту».</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты видео в ленте.</li></ol>' +
+      '<ol class="how" style="margin-top:0"><li>Выложите видео в ВК, YouTube или Rutube. Можно с доступом «по ссылке» - тогда его не видно в вашем профиле.</li><li>В приложении нажмите на само видео (чтобы оно открылось), затем «Поделиться» - «Копировать ссылку». Ссылка на пост ВК тоже подойдёт, но тогда на сайте видео откроется в ВК.</li><li>Здесь нажмите «Вставить ссылку», при желании выберите обложку из галереи (например, скриншот из видео) и нажмите «Добавить в ленту».</li><li>Вкладка «Опубликовать» - «Опубликовать на сайт». Через 1-2 минуты видео в ленте.</li></ol>' +
       '<div class="eyebrow">Новое видео</div><div class="card" id="rNew">' +
-      '<div class="f"><label for="rLnk">Ссылка на видео</label><div class="lnk-r"><input id="rLnk" type="url" inputmode="url" autocomplete="off" placeholder="https://vk.com/video...">' +
+      '<div class="f"><label for="rLnk">Ссылка на видео</label><div class="lnk-r"><input id="rLnk" type="text" inputmode="url" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="https://vk.com/video...">' +
       (navigator.clipboard && navigator.clipboard.readText ? '<button type="button" class="btn sm" id="rPaste">Вставить ссылку</button>' : "") + '</div><small id="rSt">' + LNK_TIP + "</small></div>" +
       '<div class="f"><label for="rNm">Подпись</label><input id="rNm" placeholder="Например: монтаж кухни"><small>Можно не писать - будет просто «Видео».</small></div>' +
       '<div class="f"><label>Обложка</label><div class="rl-cov"><div class="m lk" id="rCovB">' + lnkTile("", "", "Обложка") + '</div><div><div class="btns" style="margin-top:0"><span class="btn sm l file">Выбрать из галереи<input type="file" accept="image/*" id="rCov"></span><button type="button" class="btn sm l" id="rCovX" hidden>Убрать</button></div>' +
@@ -853,7 +886,7 @@
         var l = v.ssylka ? vidLink(v.ssylka) : null, isNew = !!(v.site || v.tip);
         return '<div class="card rl" data-ri="' + i + '"><div class="rl-row"><div class="m lk rl-c" data-rt>' + lnkTile("", "", rolLabel(v)) + '</div><div class="rl-b">' +
           '<input data-rn value="' + esc(v.nazvanie || "") + '" placeholder="Подпись" aria-label="Подпись">' +
-          "<small>" + esc([v.tip === "video" ? "Ролик файлом, " + (v.dur || 0) + " с" : v.fajl ? "Ролик файлом" : l ? l.site : "Видео", isNew ? "новое - появится после публикации" : "на сайте"].join(" · ")) + "</small>" +
+          "<small>" + esc([v.tip === "video" ? "Ролик файлом, " + (v.dur || 0) + " с" : v.fajl ? "Ролик файлом" : l ? (l.post ? "Пост ВК - на сайте откроется в ВК" : l.site) : "Видео", isNew ? "новое - появится после публикации" : "на сайте"].join(" · ")) + "</small>" +
           '<div class="btns"><button type="button" class="btn sm l" data-up' + (i ? "" : " disabled") + '>Выше</button><button type="button" class="btn sm l" data-dn' + (i < L.length - 1 ? "" : " disabled") + ">Ниже</button>" +
           '<span class="btn sm l file">Обложка<input type="file" accept="image/*" data-rc></span><button type="button" class="btn sm l" data-rx>Убрать</button></div></div></div></div>';
       }).join("") + "</section>";
@@ -862,17 +895,18 @@
     function chk() {
       var t = inp.value.trim(), l = t ? vidLink(t) : null;
       st.className = t ? (l ? "ok" : "bad") : "";
-      st.textContent = !t ? LNK_TIP : l ? "Видео " + l.site + " - нажмите «Добавить в ленту»" : "Это не ссылка на ролик в ВК, YouTube или Rutube. Скопируйте ссылку через «Поделиться»";
+      st.textContent = lnkMsg(t, l, "Добавить в ленту");
       if (!RCOV) covBox(l && l.thumb ? l.thumb : "");
       return l;
     }
     function covBox(u) { var b = $("rCovB"); if (b) b.innerHTML = lnkTile("", u, "Обложка"); $("rCovX").hidden = !RCOV; }
     inp.oninput = chk;
+    inp.onchange = function () { lnkClean(inp, chk()); };
     inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); $("rAdd").click(); } };
     if ($("rPaste")) $("rPaste").onclick = function () {
       navigator.clipboard.readText().then(function (t) {
-        inp.value = String(t || "").trim(); var l = chk();
-        if (!l) toast(inp.value ? "В буфере не ссылка на видео - скопируйте её через «Поделиться»" : "Буфер пуст - сначала скопируйте ссылку", 4500);
+        inp.value = String(t || "").trim(); var l = chk(); lnkClean(inp, l);
+        if (!l) toast(!inp.value ? "Буфер пуст - сначала скопируйте ссылку" : /vk\.cc\//i.test(inp.value) ? "Короткая ссылка vk.cc не подходит - скопируйте ссылку из приложения ВК" : "В буфере нет ссылки на видео - откройте видео, «Поделиться» - «Копировать ссылку»", 5000);
       }, function () { toast("Браузер не дал прочитать буфер - вставьте ссылку в поле (нажать и подержать - «Вставить»)", 6000); inp.focus(); });
     };
     if (RCOV) blobUrlOf(RCOV).then(covBox);
@@ -887,7 +921,7 @@
       if (L.some(function (v) { return v.ssylka === l.url; })) { toast("Это видео уже в ленте"); return; }
       var it = { id: "l" + uid(), nazvanie: $("rNm").value.trim(), ssylka: l.url, site: l.site };
       (RCOV ? put("c:" + it.id, RCOV).then(function () { it.cov = true; }) : Promise.resolve()).then(function () {
-        RCOV = null; L.unshift(it); save(); vRol(); toast("Видео в ленте - на сайте после публикации", 3500);
+        RCOV = null; L.unshift(it); save(); vRol(); toast(l.post ? "Пост ВК в ленте - на сайте откроется в ВК. Видно после публикации" : "Видео в ленте - на сайте после публикации", 4000);
       }, function () { toast("Не получилось сохранить обложку - попробуйте ещё раз"); });
     };
     if ($("rFile")) $("rFile").onchange = function () {
