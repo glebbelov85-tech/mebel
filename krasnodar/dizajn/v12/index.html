@@ -232,6 +232,17 @@ body.pn-open #home{transform:scale(.965) translateX(-1.5%);transform-origin:50% 
 .vp-bar b{font-size:15px}
 .vp-bar a{font-size:13px;color:var(--acc)}
 .vp-x{position:absolute;top:calc(10px + var(--st));right:12px}
+/* сразу большое окно (2026-12-04, просьба мастера): видео на весь экран, без второго нажатия.
+   Где можно - настоящий полный экран (requestFullscreen); на iPhone - окно на весь экран, широкое видео
+   при телефоне "стоя" повёрнуто боком, как в полноэкранном плеере. Откат: убрать класс big в playVideo. */
+.vplayer.big{padding:0;gap:0}
+.vplayer.big .vp-frame,.vplayer.big .vp-frame.wide{width:100%;height:100%;max-width:none;aspect-ratio:auto;border-radius:0;transform:none;transition:none}
+.vplayer.big .vp-bar{display:none}
+.vplayer.big .vp-x{z-index:3;top:calc(8px + var(--st));right:8px;background:rgba(0,0,0,.45);color:#fff;border-radius:50%}
+@media (orientation:portrait){
+  .vplayer.big .vp-frame.wide{position:absolute;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+.vplayer:fullscreen{width:100%;height:100%}
 .room{position:relative;overflow:hidden;border-radius:4px;text-align:left;background:#1B1712;isolation:isolate;min-height:44px}
 .room .ph{position:absolute;inset:0;background:#1B1712 center/cover no-repeat;transform:scale(1.04);transition:transform 1.2s var(--ease);z-index:-3}
 .room .dark{position:absolute;inset:0;background:#0B0907;opacity:.62;transition:opacity .7s var(--ease);z-index:-2}

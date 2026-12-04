@@ -1868,8 +1868,13 @@
   // незаконченные записи (закрыли страницу посреди обработки) - помечаем ошибкой
   S.novye.concat(S.k, S.otz || []).forEach(function (w) { (w.media || []).forEach(function (m) { if (m.st === "work") { m.st = "err"; m.err = "Обработка прервалась - добавьте файл ещё раз"; } }); });
   if (S.fon) ["t", "w"].forEach(function (k) { var m = S.fon[k]; if (m && m.st === "work") { m.st = "err"; m.err = "Обработка прервалась - выберите видео ещё раз"; } });
-  // мастер пришёл из клиентской версии (вход удержанием знака) - "назад" ведёт туда, а не на черновик
-  try { if (sessionStorage.getItem("kr-iz-klienta")) setTimeout(function () { [].forEach.call(document.querySelectorAll("nav.kn a"), function (a) { if (/krasnodar\/?$/.test(a.pathname)) a.href = "../klient/"; }); }, 0); } catch (e) {}
+  // Кнопка "Витрина" вверху ведёт на витрину для клиентов (klient/, дом на фото), а не на старую
+  // страницу krasnodar/ (2026-12-04, мастер попадал на старый вариант). Раньше - только после входа
+  // удержанием знака; теперь всегда: и по ссылке, и при открытии Мастерской закладкой или в новой вкладке.
+  function kKlient(a) { if (a && a.pathname && /krasnodar\/?(index\.html)?$/.test(a.pathname)) a.href = "../klient/"; }
+  function kNav() { [].forEach.call(document.querySelectorAll("nav.kn a"), kKlient); }
+  setTimeout(kNav, 0); addEventListener("DOMContentLoaded", function () { setTimeout(kNav, 0); }); addEventListener("load", kNav);
+  document.addEventListener("click", function (e) { var a = e.target && e.target.closest && e.target.closest("nav.kn a"); if (a) kKlient(a); }, true);
   function hh() { var t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--hh", t.offsetHeight + "px"); }
   hh(); addEventListener("resize", hh);
   pubState().catch(function () {}); // заранее: вкладка "Опубликовать" откроется сразу, без мигания
