@@ -539,18 +539,47 @@
     f.classList.toggle("wide", v.fajl ? +v.w > +v.h : !e.vert);
     if (v.fajl) {
       f.innerHTML = '<video src="' + esc(srcOf({ src: v.fajl })) + '" controls autoplay playsinline' + (v.oblozhka ? ' poster="' + esc(srcOf({ src: v.oblozhka })) + '"' : "") + "></video>";
-      var vv = f.querySelector("video"); vv.onloadedmetadata = function () { if (vv.videoWidth && vv.videoHeight) f.classList.toggle("wide", vv.videoWidth > vv.videoHeight); };
+      var vv = f.querySelector("video"); vv.onloadedmetadata = function () { if (vv.videoWidth && vv.videoHeight) { f.classList.toggle("wide", vv.videoWidth > vv.videoHeight); povorot(); } };
     } else f.innerHTML = '<iframe src="' + esc(e.src) + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="' + esc(v.nazvanie || "Видео") + '"></iframe>';
     $("vpT").textContent = v.nazvanie || "";
     var a = $("vpOpen"); a.hidden = !ln; if (ln) { a.href = ln; a.textContent = "Открыть в " + (e ? e.site : "браузере"); }
-    var p = $("vplayer"); p.classList.add("on"); p.removeAttribute("aria-hidden");
+    var p = $("vplayer"); p.classList.add("on", "big"); p.removeAttribute("aria-hidden");
+    naVesEkran(p);
     if (!VID) history.pushState({ vp: history.state && typeof history.state.vp === "number" ? history.state.vp : 0, vid: 1 }, "", location.href);
     VID = true;
     setTimeout(function () { $("vpX").focus({ preventScroll: true }); }, 50);
   }
+  // сразу большое окно: настоящий полный экран там, где браузер даёт (Android, ПК) - в том же нажатии на плитку
+  var FS = false;
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function naVesEkran(p) {
+    var rq = p.requestFullscreen || p.webkitRequestFullscreen;
+    if (!rq || fsEl()) return;
+    try {
+      var r = rq.call(p, { navigationUI: "hide" });
+      if (r && r.then) r.then(function () { FS = true; povorot(); }, function () {});
+      else FS = true;
+    } catch (e) {}
+  }
+  // широкое видео в полном экране - телефон сам "ложится" боком (где браузер позволяет)
+  function povorot() {
+    if (!fsEl() || !screen.orientation || !screen.orientation.lock) return;
+    var o = $("vpFrame").classList.contains("wide") ? "landscape" : "portrait";
+    try { screen.orientation.lock(o).catch(function () {}); } catch (e) {}
+  }
+  function izPolnogo() {
+    FS = false;
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    try { if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document).catch(function () {}); } catch (e) {}
+  }
+  // вышли из полного экрана кнопкой "назад" / Esc - закрываем и само видео, возвращаемся на сайт
+  function fsChange() { if (!fsEl() && FS) { FS = false; if (VID) closeVideo(); } }
+  document.addEventListener("fullscreenchange", fsChange);
+  document.addEventListener("webkitfullscreenchange", fsChange);
   function closeVideo(fromPop) {
     if (!VID) return false;
     VID = false;
+    izPolnogo();
     var p = $("vplayer"); p.classList.remove("on"); p.setAttribute("aria-hidden", "true");
     setTimeout(function () { if (!VID) $("vpFrame").innerHTML = ""; }, T(400));
     if (!fromPop && history.state && history.state.vid) { BACKING = true; history.back(); }
