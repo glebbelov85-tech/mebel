@@ -11,7 +11,9 @@
 IDEA: разметка карандашом прямо по фото кухни, как чертят на замере
 PICTURE: само фото со схемой кухни в перспективе, сверху, на весь первый экран
 COLOUR and TYPE: белый и графит, сигнальный оранжевый маркер; шрифт Onest
-LAYOUT: картинка сверху, шаги и панель под ней, одна колонка до 760px */
+LAYOUT: картинка сверху, шаги и панель под ней, одна колонка до 760px;
+ на шагах «Модули» и «Материалы» картинка закреплена сверху на телефоне,
+ на широком экране картинка слева и всегда на виду, панель справа */
 :root{color-scheme:light dark;--bg:light-dark(#f4f3f0,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#1a1a1a,#eeeeee);--mute:light-dark(#686868,#a0a0a0);--line:light-dark(#e2e0db,#323232);--acc:#ff6a13;--accs:light-dark(#fff0e6,#3a2312);--stage:light-dark(#1c1c1c,#000)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -94,12 +96,27 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:2px solid var(--ac
 .wa{background:#1fa855!important}.tg{background:#2a9ed8!important}.mx{background:#6b4ce6!important}
 summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* закреплённое превью: телефон и узкий экран */
+@media (max-width:899px),(orientation:portrait){
+ body.pin .stage{position:sticky;top:0;z-index:6;box-shadow:0 6px 14px #0004}
+ body.pin canvas#cv{max-height:40vh}
+ body.pin nav.steps{top:var(--sh,0px)}
+}
+/* широкий экран: картинка слева, панель справа */
+@media (min-width:900px) and (orientation:landscape){
+ body.split .wrap{max-width:1480px;display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,460px);align-items:start}
+ body.split header{grid-column:1/-1}
+ body.split .stage{position:sticky;top:0;height:100vh;display:grid;place-items:center;padding:12px}
+ body.split canvas#cv{max-height:calc(100vh - 24px)}
+ body.split .side{border-left:1px solid var(--line);min-height:100vh}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header><b>Эскиз-Мастер</b><span>демо, рабочее название</span><button class="qlink" data-go="6">12 вопросов</button></header>
 <div class="stage"><canvas id="cv" width="1200" height="900"></canvas><div class="hint" id="hint"></div></div>
+<div class="side">
 <nav class="steps" id="steps">
 <button data-s="1"><i>1</i>Фото</button>
 <button data-s="2"><i>2</i>Углы</button>
@@ -177,6 +194,7 @@ summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 </div>
 </section>
 <div class="note">Демо-прототип для обсуждения. Фото остаётся на вашем телефоне и никуда не загружается. Ответы уходят только туда, куда вы сами их отправите.</div>
+</div>
 </div>
 
 <script>
@@ -397,8 +415,14 @@ cv.addEventListener('pointermove',e=>{if(S.drag<0)return;const p=pt(e);S.c[S.dra
 const up=()=>{if(S.drag>=0){S.drag=-1;draw()}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 /* ---------- UI ---------- */
+/* закреплённое превью: высота картинки нужна, чтобы шаги прилипали под ней */
+const stage=$('.stage');new ResizeObserver(()=>document.documentElement.style.setProperty('--sh',stage.offsetHeight+'px')).observe(stage);
+const wide=matchMedia('(min-width:900px) and (orientation:landscape)');
+function toTop(){const pin=document.body.classList.contains('pin')&&!wide.matches,el=pin||wide.matches?$('.side'):$('#steps');
+ const y=el.getBoundingClientRect().top+scrollY-(pin?stage.offsetHeight:0);if(scrollY>y)scrollTo(0,y)}
 function go(n){S.step=n;$$('.panel').forEach(p=>p.hidden=+p.dataset.p!==n);$$('#steps button').forEach(b=>{b.classList.toggle('on',+b.dataset.s===n);b.classList.toggle('done',+b.dataset.s<n)});
- cv.classList.toggle('drag',n===2);$('.stage').hidden=n===6;if(n===6){qText();return $('#steps').scrollIntoView({block:'nearest'})}if(n===4&&!S.seen4){S.view='mat';S.seen4=1}if(n===3||n===4)uiMods();if(n===5)step5();draw();$('#steps').scrollIntoView({block:'nearest'})}
+ document.body.classList.toggle('pin',n===3||n===4);document.body.classList.toggle('split',n!==6);
+ cv.classList.toggle('drag',n===2);stage.hidden=n===6;if(n===6){qText();return toTop()}if(n===4&&!S.seen4){S.view='mat';S.seen4=1}if(n===3||n===4)uiMods();if(n===5)step5();draw();toTop()}
 $('#steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.s)};
 $$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)loadFile(f)};
