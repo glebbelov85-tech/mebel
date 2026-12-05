@@ -71,8 +71,11 @@ h3 small.warn{color:#d23b1e}
 .sw button.on em{outline:3px solid var(--acc);outline-offset:2px}
 .sw button:focus-visible em{outline:3px solid var(--ink);outline-offset:2px}
 .dec{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.dec>button{all:unset;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px;font-size:13.5px;line-height:1.25}
-.dec>button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset;background:var(--accs)}
+.dc{position:relative;display:grid}.dc>button:first-child:has(+.x){padding-right:26px}.dc .x{all:unset;cursor:pointer;position:absolute;top:2px;right:2px;width:30px;height:30px;display:grid;place-items:center;color:var(--mute);font-size:18px}
+.crop canvas{width:100%;border-radius:10px;display:block;margin-bottom:8px}
+.pick{all:unset;cursor:pointer}.pick:focus-visible img{outline:2px solid var(--acc)}
+.dec>button,.dc>button:first-child{all:unset;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px;font-size:13.5px;line-height:1.25}
+.dec button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset;background:var(--accs)}
 .dec>button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .dec img,.dec .plus{width:52px;height:52px;border-radius:9px;display:block;object-fit:cover;border:1px solid #0002}
 .dec .plus{display:grid;place-items:center;font-size:24px;color:var(--mute);border-style:dashed}
@@ -176,7 +179,7 @@ summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
 
 <section class="panel" data-p="4" hidden>
 <h2>Материалы</h2>
-<p class="mute">Декоры с артикулами из каталогов, с которыми работают мастерские. Цвет на экране условный, оттенок сверяйте по живому образцу. Если нужного нет, добавьте свой и сфотографируйте образец: это фото получит ИИ.</p>
+<p class="mute">Декоры с артикулами из каталогов, с которыми работают мастерские. Цвет на экране условный, оттенок сверяйте по живому образцу. Ближе всего к жизни фото ваших работ: нажмите «Свой декор», загрузите фото готовой кухни или образца и выделите кусок фасада. Он ляжет на модули в перспективе и уйдёт в ИИ.</p>
 <div id="mats"></div>
 <div class="next"><button class="btn pri" data-go="5">Дальше: расчёт и картинка</button></div>
 </section>
@@ -379,10 +382,77 @@ function scene(){
  }
  return{fl,ct,up,segs};
 }
-function colOf(b){return b.t==='top'?SC.top:SC[SCOL[b.t]]}
+function colOf(b){
+ if(b.t==='top'){const o=photoOf('top');return o?o.avg:SC.top}
+ const o=photoOf('facade');if(o&&b.t!=='hood'&&b.t!=='hob')return o.avg;
+ return SC[SCOL[b.t]];
+}
+/* ---------- фото реальных декоров на проекте ----------
+   Фото образца или участок фото готовой работы натягивается в перспективе на каждую дверь и ящик,
+   на столешницу и фартук. Без фото модуль остаётся серой болванкой: никаких условных заливок. */
+const IMG={};
+function img(url){
+ if(!url)return null;let o=IMG[url];
+ if(!o){o=IMG[url]={im:new Image(),ok:false,avg:'#cccccc'};o.im.onload=()=>{o.ok=true;const c=document.createElement('canvas');c.width=c.height=1;const g=c.getContext('2d');g.drawImage(o.im,0,0,1,1);const d=g.getImageData(0,0,1,1).data;o.avg='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');draw()};o.im.src=url}
+ return o.ok?o:null;
+}
+const photoOf=g=>{const d=g==='apron'&&mat('apron').same?mat('top'):mat(g);return img(d.photo)};
+function tri(im,s,d){
+ const[s0,s1,s2]=s,[d0,d1,d2]=d,den=(s1[0]-s0[0])*(s2[1]-s0[1])-(s2[0]-s0[0])*(s1[1]-s0[1]);if(!den)return;
+ const a=((d1[0]-d0[0])*(s2[1]-s0[1])-(d2[0]-d0[0])*(s1[1]-s0[1]))/den,b=((d1[1]-d0[1])*(s2[1]-s0[1])-(d2[1]-d0[1])*(s1[1]-s0[1]))/den,
+  c=((d2[0]-d0[0])*(s1[0]-s0[0])-(d1[0]-d0[0])*(s2[0]-s0[0]))/den,e=((d2[1]-d0[1])*(s1[0]-s0[0])-(d1[1]-d0[1])*(s2[0]-s0[0]))/den;
+ const cx=(d0[0]+d1[0]+d2[0])/3,cy=(d0[1]+d1[1]+d2[1])/3,gr=p=>{const dx=p[0]-cx,dy=p[1]-cy,l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*.7,p[1]+dy/l*.7]};
+ ctx.save();ctx.beginPath();[d0,d1,d2].map(gr).forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.clip();
+ ctx.transform(a,b,c,e,d0[0]-a*s0[0]-c*s0[1],d0[1]-b*s0[0]-e*s0[1]);ctx.drawImage(im,0,0);ctx.restore();
+}
+/* q: 4 точки мира [лев-верх, прав-верх, прав-низ, лев-низ]; фото растягивается на четырёхугольник */
+function texQuad(o,q,n){
+ n=n||6;const W=o.im.naturalWidth,H=o.im.naturalHeight,L=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+ const at=(u,v)=>pr(...L(L(q[0],q[1],u),L(q[3],q[2],u),v));
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,v0=j/n,v1=(j+1)/n;
+  const A=at(u0,v0),B=at(u1,v0),C=at(u1,v1),D=at(u0,v1);if([A,B,C,D].some(p=>p[2]<=0))return;
+  const sa=[u0*W,v0*H],sb=[u1*W,v0*H],sc=[u1*W,v1*H],sd=[u0*W,v1*H];
+  tri(o.im,[sa,sb,sc],[A,B,C]);tri(o.im,[sa,sc,sd],[A,C,D])}
+}
+/* фасадная плоскость z, прямоугольник x0..x1, y0..y1 (см, y вверх); tile - ширина одного куска фото, см */
+function texFront(o,x0,y0,x1,y1,z,tile){
+ const k=tile?Math.max(1,Math.round((x1-x0)/tile)):1,w=(x1-x0)/k;
+ for(let i=0;i<k;i++){const a=x0+i*w,b=a+w;texQuad(o,[[a,y1,z],[b,y1,z],[b,y0,z],[a,y0,z]])}
+}
+/* двери и ящики модуля - те же высоты, что в modParts */
+function panels(t,x0,x1){
+ const w=x1-x0,n=w>=60?2:1,dw=w/n,row=(y0,y1,k)=>Array.from({length:k},(_,i)=>[x0+i*w/k,y0,x0+(i+1)*w/k,y1]);
+ switch(t){
+  case'base':case'sink':return row(PL,BT,n);
+  case'drawers':case'hobd':return[[x0,PL,x1,34],[x0,34,x1,58],[x0,58,x1,BT]];
+  case'dw':return row(PL,BT,1);
+  case'hob':return[[x0,PL,x1,PL+14]];
+  case'tall':return[...row(PL,U0,n),...row(U0,TH,n)];
+  case'fridge':return[[x0,PL,x1,130],[x0,130,x1,TH]];
+  case'oven':return[...row(PL,72,n),...row(134,TH,n)];
+  case'wall':return row(U0,U1,n);
+  default:return[];
+ }
+}
 function details(b){
  if(b.chim)return;
+ const o=photoOf('facade'),ps=o?panels(b.t,b.x0,b.x1):[];
+ if(ps.length&&P.C[2]>b.z1){
+  const z=b.z1+.1;
+  if(b.t==='hob'||b.t==='oven'){const y0=b.t==='hob'?PL+15:73,y1=b.t==='hob'?BT-1:133;rf(b.x0+1,y0,b.x1-1,y1,z,'#2b2e31');rf(b.x0+4,y0+6,b.x1-4,y1-8,z+.1,'#1a1f23')}
+  if(T[b.t].r==='b')rf(b.x0,0,b.x1,PL,z,shade(o.avg,.45));
+  for(const[a,y0,c,y1]of ps){texQuad(o,[[a+.15,y1-.15,z],[c-.15,y1-.15,z],[c-.15,y0+.15,z],[a+.15,y0+.15,z]],4);rf(a+.15,y0+.15,c-.15,y1-.15,z+.05,null,'#00000055',.6)}
+  return;
+ }
  label(b,T[b.t].n.replace(' + ','\n+ ').replace(' с ','\nс ')+(b.w?'\n'+b.w:''));
+}
+function topTex(c){
+ const o=photoOf('top');if(!o)return;
+ if(P.C[1]>CT){const k=Math.max(1,Math.round((c.x1-c.x0)/70)),w=(c.x1-c.x0)/k;for(let i=0;i<k;i++){const a=c.x0+i*w;texQuad(o,[[a,CT,0],[a+w,CT,0],[a+w,CT,CD],[a,CT,CD]],4)}}
+ if(P.C[2]>CD)rf(c.x0,BT,c.x1,CT,CD+.05,shade(o.avg,.85));
+}
+function apronTex(s){
+ const o=photoOf('apron');if(!o)return;texFront(o,s.x0,CT,s.x1,U0,.05,mat('apron').same?70:60);
 }
 function grid(){
  const W=S.W,H=S.H;
@@ -396,10 +466,11 @@ function render(opt={}){
  if(opt.grid)grid();
  if(opt.mods){
   const sc=scene(),C=P.C,d=b=>Math.hypot((b.x0+b.x1)/2-C[0],(b.y0+b.y1)/2-C[1],(b.z0+b.z1)/2-C[2]);
+  sc.segs.forEach(apronTex);
   const ups=sc.up.sort((a,b)=>d(b)-d(a));
   if(C[1]<U0)ups.forEach(b=>{b.col=colOf(b);drawBox(b);details(b)});
   sc.fl.sort((a,b)=>d(b)-d(a)).forEach(b=>{b.col=colOf(b);drawBox(b);details(b)});
-  sc.ct.forEach(b=>{b.col=colOf(b);drawBox(b)});
+  sc.ct.forEach(b=>{b.col=colOf(b);drawBox(b);topTex(b)});
   if(C[1]>=U0)ups.forEach(b=>{b.col=colOf(b);drawBox(b);details(b)});
  }
  if(opt.handles){
@@ -480,7 +551,7 @@ function swatch(d){
  else{for(let i=0;i<500;i++){g.fillStyle=rnd()<.5?'#000':'#fff';g.globalAlpha=.025;g.fillRect(rnd()*N,rnd()*N,2,2)}}
  g.globalAlpha=1;return SWC[key]=c.toDataURL();
 }
-function matsSave(){try{localStorage.setItem('eskiz-mat',JSON.stringify({m:S.m,cust:S.cust}))}catch(_){/* фото образцов могут не влезть: выбор всё равно работает до перезагрузки */}}
+function matsSave(){try{localStorage.setItem('eskiz-mat',JSON.stringify({m:S.m,cust:S.cust}));return true}catch(_){return false}}
 function matsLoad(){try{const v=JSON.parse(localStorage.getItem('eskiz-mat')||'null');if(!v)return;for(const g in DEC){if(Array.isArray(v.cust&&v.cust[g]))S.cust[g]=v.cust[g].filter(o=>o&&o.id&&o.n);if(v.m&&v.m[g])S.m[g]=v.m[g];if(!mat(g)||mat(g).id!==S.m[g])S.m[g]=DEC[g].o[0].id}}catch(_){}}
 const KINDS={facade:[['ldsp16f','ЛДСП 16 мм'],['mdf','МДФ в плёнке'],['mdf_plastic','МДФ в пластике'],['mdf_enamel','МДФ эмаль'],['mdf_acryl','Акрил'],['mdf_veneer','Шпон']],top:[['top38','ЛДСП 38 мм'],['top_compact','Компакт-плита'],['top_stone','Искусственный или кварцевый камень']]};
 function uiMats(){
@@ -488,34 +559,60 @@ function uiMats(){
   const all=[...G.o,...S.cust[g]];
   const card=d=>{const sub=d.same?decName(mat('top')):[[d.b,d.a].filter(Boolean).join(' '),d.k].filter(Boolean).join(' · ');
    const src=d.same?swatch(mat('top')):swatch(d);
-   return`<button data-g="${g}" data-id="${esc(d.id)}" class="${S.m[g]===d.id?'on':''}" aria-pressed="${S.m[g]===d.id}"><img src="${src}" alt=""><span><b>${esc(d.n)}</b><small>${esc(sub)}</small></span></button>`};
+   return`<div class="dc"><button data-g="${g}" data-id="${esc(d.id)}" class="${S.m[g]===d.id?'on':''}" aria-pressed="${S.m[g]===d.id}"><img src="${src}" alt=""><span><b>${esc(d.n)}</b><small>${esc(sub)}</small></span></button>${d.id[0]==='c'&&S.cust[g].includes(d)?`<button class="x" data-del="${g}:${esc(d.id)}" aria-label="Удалить декор">×</button>`:''}</div>`};
   const link=(()=>{const d=mat(g);return d.b==='Egger'&&d.a?` <a href="${EG(d.a)}" target="_blank" rel="noopener">${esc(d.a)} на сайте Egger</a>`:''})();
-  return`<div class="grp"><h3>${G.n}<small>${link}</small></h3><div class="dec">${all.map(card).join('')}<button data-add="${g}"><span class="plus" aria-hidden="true">+</span><span><b>Свой декор</b><small>артикул и фото образца</small></span></button></div><div id="cf-${g}"></div></div>`;
+  return`<div class="grp"><h3>${G.n}<small>${link}</small></h3><div class="dec">${all.map(card).join('')}<button data-add="${g}"><span class="plus" aria-hidden="true">+</span><span><b>Свой декор</b><small>фото своей работы или образца</small></span></button></div><div id="cf-${g}"></div></div>`;
  }).join('');
 }
 function custForm(g){
  const box=$('#cf-'+g);if(box.innerHTML){box.innerHTML='';return}
- const k=KINDS[g];
- box.innerHTML=`<div class="cform"><label class="f">Производитель и артикул<input type="text" data-k="code" placeholder="Например: Kronospan K003 PW или Lamarty «Бетон»"></label>
-<label class="f">Название цвета<input type="text" data-k="name" placeholder="Как в каталоге"></label>
+ const k=KINDS[g],have=[];
+ for(const gg in S.cust)for(const d of S.cust[gg])if(d.photo&&!have.some(h=>h.photo===d.photo))have.push(d);
+ box.innerHTML=`<div class="cform">
+<p class="mute" style="margin:0">Снимите образец или загрузите фото уже сделанной работы и выделите рамкой кусок фасада, столешницы или фартука. Он ляжет на проект в перспективе и уйдёт в ИИ как образец.</p>
+<div class="row"><label class="btn pri" for="cfp-${g}">Фото работы или образца</label><input type="file" id="cfp-${g}" accept="image/*"></div>
+${have.length?`<div><span class="mute">Уже загруженные:</span><div class="smp" style="margin-top:6px">${have.map((d,i)=>`<button class="pick" data-pick="${i}" title="${esc(d.n)}"><img src="${d.photo}" alt="${esc(d.n)}"></button>`).join('')}</div></div>`:''}
+<div class="crop" hidden><canvas></canvas><div class="row"><div class="seg" data-k="asp"><button data-a="1" class="on">Квадрат</button><button data-a="0.6">Высокий</button><button data-a="1.6">Широкий</button></div></div>
+<label class="f">Размер рамки<input type="range" data-k="sz" min="15" max="100" value="60"></label></div>
+<label class="f">Производитель и артикул<input type="text" data-k="code" placeholder="Например: Kronospan K003 PW или «Кухня Ивановых»"></label>
+<label class="f">Название цвета<input type="text" data-k="name" placeholder="Как в каталоге или как называете сами"></label>
 ${k?`<label class="f">Материал<select data-k="calc">${k.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>`:''}
-<div class="row"><label class="btn" for="cfp-${g}">Сфотографировать образец</label><input type="file" id="cfp-${g}" accept="image/*" capture="environment"><span class="mute" data-k="ph"></span></div>
 <div class="row"><button class="btn pri" data-save="${g}">Добавить</button><button class="btn" data-cancel="${g}">Отмена</button></div></div>`;
- $('#cfp-'+g).onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const N=320,c=document.createElement('canvas'),k2=Math.max(N/im.width,N/im.height);c.width=c.height=N;c.getContext('2d').drawImage(im,(N-im.width*k2)/2,(N-im.height*k2)/2,im.width*k2,im.height*k2);box.dataset.ph=c.toDataURL('image/jpeg',.82);box.querySelector('[data-k=ph]').textContent='Фото добавлено';URL.revokeObjectURL(u)};im.src=u};
- box.querySelector('[data-k=code]').focus();
+ const cr=box.querySelector('.crop'),cc=cr.querySelector('canvas'),cg=cc.getContext('2d'),sz=box.querySelector('[data-k=sz]');
+ const C={im:null,x:.5,y:.5,a:1};box._crop=C;
+ const rect=()=>{const W=cc.width,H=cc.height,m=Math.min(W,H)*sz.value/100;let w=m,h=m;if(C.a>1)h=m/C.a;else w=m*C.a;const x=Math.min(Math.max(C.x*W-w/2,0),W-w),y=Math.min(Math.max(C.y*H-h/2,0),H-h);return{x,y,w,h}};
+ const paint=()=>{if(!C.im)return;cg.drawImage(C.im,0,0,cc.width,cc.height);const r=rect();cg.fillStyle='#0008';cg.beginPath();cg.rect(0,0,cc.width,cc.height);cg.rect(r.x,r.y,r.w,r.h);cg.fill('evenodd');cg.strokeStyle='#ff6a13';cg.lineWidth=Math.max(2,cc.width/200);cg.strokeRect(r.x,r.y,r.w,r.h)};
+ C.cut=()=>{const r=rect(),k2=C.im.naturalWidth/cc.width,N=512,o=document.createElement('canvas');const ow=r.w>=r.h?N:Math.round(N*r.w/r.h),oh=r.h>r.w?N:Math.round(N*r.h/r.w);o.width=ow;o.height=oh;o.getContext('2d').drawImage(C.im,r.x*k2,r.y*k2,r.w*k2,r.h*k2,0,0,ow,oh);return o.toDataURL('image/jpeg',.82)};
+ const at=e=>{const b=cc.getBoundingClientRect();return[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};
+ cc.style.touchAction='none';cc.onpointerdown=e=>{cc.setPointerCapture(e.pointerId);[C.x,C.y]=at(e);paint()};cc.onpointermove=e=>{if(e.buttons){[C.x,C.y]=at(e);paint()}};
+ sz.oninput=paint;
+ box.querySelector('[data-k=asp]').onclick=e=>{const b=e.target.closest('button');if(!b)return;C.a=+b.dataset.a;[...b.parentElement.children].forEach(x=>x.classList.toggle('on',x===b));paint()};
+ $('#cfp-'+g).onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k2=Math.min(1,1600/Math.max(im.width,im.height)),t=document.createElement('canvas');t.width=Math.round(im.width*k2);t.height=Math.round(im.height*k2);t.getContext('2d').drawImage(im,0,0,t.width,t.height);URL.revokeObjectURL(u);
+  const sm=new Image();sm.onload=()=>{C.im=sm;const s=Math.min(1,700/sm.naturalWidth);cc.width=Math.round(sm.naturalWidth*s);cc.height=Math.round(sm.naturalHeight*s);cr.hidden=false;paint()};sm.src=t.toDataURL('image/jpeg',.9)};im.src=u};
+ box._have=have;
 }
-function custSave(g){
+function custSave(g,pick){
  const box=$('#cf-'+g),v=k=>{const el=box.querySelector(`[data-k=${k}]`);return el?el.value.trim():''};
- const code=v('code'),name=v('name');if(!code&&!name){box.querySelector('[data-k=code]').focus();return}
- const d={id:'c'+Date.now(),b:'',a:code,n:name||code,k:'свой декор',calc:v('calc')||undefined,c:'#d9d6d0',photo:box.dataset.ph||'',en:`${name||code}${code&&name?' ('+code+')':''}, match the attached sample photo`};
- S.cust[g].push(d);S.m[g]=d.id;matsSave();uiMats();
+ let code=v('code'),name=v('name'),photo='';
+ if(pick){photo=pick.photo;code=code||pick.a;name=name||pick.n}
+ else if(box._crop&&box._crop.im)photo=box._crop.cut();
+ if(!code&&!name&&!photo){box.querySelector('[data-k=code]').focus();return}
+ if(!code&&!name)name='Фото из моих работ';
+ const d={id:'c'+Date.now(),b:'',a:code,n:name||code,k:photo?'фото образца':'свой декор',calc:v('calc')||(pick&&pick.calc)||undefined,c:'#d9d6d0',photo,
+  en:`${name||code}${code&&name?' ('+code+')':''}${photo?', exactly like the attached sample photo':''}`};
+ S.cust[g].push(d);S.m[g]=d.id;
+ if(!matsSave()){S.cust[g].pop();S.m[g]=DEC[g].o[0].id;alertBox(g)}
+ uiMats();draw();
 }
+function alertBox(g){setTimeout(()=>{const b=$('#cf-'+g);if(b)b.innerHTML='<p class="mute" style="color:#d23b1e">Память браузера заполнена фотографиями. Удалите старые свои декоры (долгое нажатие не нужно: кнопка × у декора) и попробуйте снова.</p>'},0)}
 $('#mats').onclick=e=>{
  const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.del){const[g,id]=t.dataset.del.split(':');S.cust[g]=S.cust[g].filter(d=>d.id!==id);if(S.m[g]===id)S.m[g]=DEC[g].o[0].id;matsSave();uiMats();draw();return}
  if(t.dataset.add)return custForm(t.dataset.add);
  if(t.dataset.save)return custSave(t.dataset.save);
+ if(t.dataset.pick){const box=t.closest('[id^=cf-]'),g=box.id.slice(3);return custSave(g,box._have[+t.dataset.pick])}
  if(t.dataset.cancel){$('#cf-'+t.dataset.cancel).innerHTML='';return}
- if(t.dataset.g){S.m[t.dataset.g]=t.dataset.id;matsSave();uiMats()}
+ if(t.dataset.g){S.m[t.dataset.g]=t.dataset.id;matsSave();uiMats();draw()}
 };
 
 /* ---------- step 5: состав, объёмы, Калькулятор, запрос для ИИ ---------- */
